@@ -68,6 +68,18 @@ Cafe Pager coordinates four dedicated interfaces across separate devices without
    npm run build
    ```
 
+## Vercel Deployment
+
+Cafe Pager deploys automatically from `main` on `operix006-spec/Digital-Pager-QR` to Vercel (`https://digital-pager-qr-kmur.vercel.app`):
+
+1. Connect the GitHub repository in **Vercel Dashboard → Add New → Project** and select the Next.js framework preset (root directory `./`, standard `next build`).
+2. Configure the following environment variables for **Production** (and Preview/Development as needed):
+   - `NEXT_PUBLIC_APP_URL` — Deployed origin URL (e.g. `https://digital-pager-qr-kmur.vercel.app`)
+   - `NEXT_PUBLIC_SUPABASE_URL` — Supabase project URL
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — Supabase publishable/anon key (safe for browser Realtime Broadcast)
+   - `SUPABASE_SERVICE_ROLE_KEY` — Server-only Supabase secret/service-role key (stored as a Vercel Secret; never prefix with `NEXT_PUBLIC_`)
+3. For customer QR scanning directly on `.vercel.app` demo URLs without a Vercel login prompt, keep Production **Deployment Protection (Vercel Authentication)** disabled.
+
 ## Security Model
 
 - `SUPABASE_SERVICE_ROLE_KEY` and `ONESIGNAL_REST_API_KEY` are strictly server-only and never prefixed with `NEXT_PUBLIC_`.
@@ -79,5 +91,5 @@ Cafe Pager coordinates four dedicated interfaces across separate devices without
 - [x] **Phase 1 — Repository & Foundation:** Git initialization, Next.js App Router + TypeScript + Tailwind v4 scaffold, design tokens, reusable UI components, `.gitignore`, `.env.example`, `README.md`.
 - [x] **Phase 2 — Backend:** Supabase project `cafe-pager`, SQL migrations (`orders`, `order_tokens`, `customer_push_subscriptions`), strict RLS (`anon`/`authenticated` blocked from direct table queries), Realtime Broadcast channels, and server-side API endpoints.
 - [x] **Phase 3 — Application Interfaces:** Full Cashier POS, Customer Display with live QR generation, Barista queue transitions, and live `/order/[token]` tracker verified end-to-end.
-- [ ] **Phase 4 — Deployment Preparation:** Production verification and GitHub-to-Vercel deployment configuration.
+- [x] **Phase 4 — Deployment Preparation:** Production build verified, Vercel environment variables configured, public QR route access enabled, and GitHub auto-deploy connected.
 - [ ] **Phase 5 — Push Notifications:** OneSignal Web Push integration for Android & iPhone PWA.
