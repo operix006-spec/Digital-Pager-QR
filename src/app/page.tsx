@@ -9,6 +9,7 @@ import {
   Smartphone,
 } from "lucide-react";
 import { StationHeader } from "@/components/layout/StationHeader";
+import { ResumeOrderBanner } from "@/components/customer/ResumeOrderBanner";
 import { BrandMark } from "@/components/ui/BrandMark";
 import {
   Card,
@@ -42,6 +43,7 @@ export default function HomePage() {
       />
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-10 px-4 py-10 sm:px-6 lg:py-12">
+        <ResumeOrderBanner />
         <section className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
           <div className="flex flex-col gap-5">
             <div className="inline-flex w-fit items-center gap-2 rounded-full border border-border-warm bg-surface px-3.5 py-1.5 text-xs font-semibold text-charcoal">
@@ -110,7 +112,7 @@ export default function HomePage() {
                   Notify Me When Ready
                 </span>
                 <span className="font-mono text-[11px] text-muted">
-                  OneSignal (Phase 5)
+                  OneSignal Web Push
                 </span>
               </div>
             </CardContent>

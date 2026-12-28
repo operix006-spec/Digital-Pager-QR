@@ -78,6 +78,8 @@ Cafe Pager deploys automatically from `main` on `operix006-spec/Digital-Pager-QR
    - `NEXT_PUBLIC_SUPABASE_URL` — Supabase project URL
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` — Supabase publishable/anon key (safe for browser Realtime Broadcast)
    - `SUPABASE_SERVICE_ROLE_KEY` — Server-only Supabase secret/service-role key (stored as a Vercel Secret; never prefix with `NEXT_PUBLIC_`)
+   - `NEXT_PUBLIC_ONESIGNAL_APP_ID` — OneSignal Web Push App ID
+   - `ONESIGNAL_REST_API_KEY` — Server-only OneSignal REST API key (`sensitive` secret on Vercel)
 3. For customer QR scanning directly on `.vercel.app` demo URLs without a Vercel login prompt, keep Production **Deployment Protection (Vercel Authentication)** disabled.
 
 ## Security Model
@@ -92,4 +94,4 @@ Cafe Pager deploys automatically from `main` on `operix006-spec/Digital-Pager-QR
 - [x] **Phase 2 — Backend:** Supabase project `cafe-pager`, SQL migrations (`orders`, `order_tokens`, `customer_push_subscriptions`), strict RLS (`anon`/`authenticated` blocked from direct table queries), Realtime Broadcast channels, and server-side API endpoints.
 - [x] **Phase 3 — Application Interfaces:** Full Cashier POS, Customer Display with live QR generation, Barista queue transitions, and live `/order/[token]` tracker verified end-to-end.
 - [x] **Phase 4 — Deployment Preparation:** Production build verified, Vercel environment variables configured, public QR route access enabled, and GitHub auto-deploy connected.
-- [ ] **Phase 5 — Push Notifications:** OneSignal Web Push integration for Android & iPhone PWA.
+- [x] **Phase 5 — Push Notifications:** OneSignal Web SDK v16, `OneSignalSDKWorker.js`, PWA manifest & PNG icons for Android/iPhone, `/api/push/subscribe`, and server-side push dispatch on order ready.

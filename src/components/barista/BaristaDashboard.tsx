@@ -24,7 +24,7 @@ import {
 } from "@/lib/utils";
 import type {
   OrderStatus,
-  PushNotificationPreparation,
+  PushDeliveryResult,
   StationOrderView,
 } from "@/types/order";
 
@@ -98,7 +98,7 @@ export function BaristaDashboard({
 
       const data = (await response.json()) as {
         order?: StationOrderView;
-        pushPreparation?: PushNotificationPreparation | null;
+        pushResult?: PushDeliveryResult | null;
         error?: string;
       };
 
@@ -111,9 +111,9 @@ export function BaristaDashboard({
         prev.map((item) => (item.id === updated.id ? updated : item)),
       );
 
-      if (data.pushPreparation) {
+      if (data.pushResult) {
         setLastPushPrepNotice(
-          `Order ${formatOrderNumber(updated.orderNumber)} marked ready. ${data.pushPreparation.subscriberCount} OneSignal subscriber(s) prepared (${data.pushPreparation.note})`,
+          `Order ${formatOrderNumber(updated.orderNumber)} marked ready · ${data.pushResult.note}`,
         );
       } else {
         setLastPushPrepNotice(null);

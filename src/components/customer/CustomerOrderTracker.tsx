@@ -1,7 +1,23 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { Bell, CheckCircle2, Info, ShieldCheck } from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import {
+  Bell,
+  BellRing,
+  CheckCircle2,
+  Info,
+  Share,
+  ShieldCheck,
+  Smartphone,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -12,7 +28,13 @@ import { StatePanel } from "@/components/ui/StatePanel";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { useRealtimeBroadcast } from "@/hooks/useRealtimeChannel";
 import { ORDER_STATUS_META } from "@/lib/constants";
-import { getOneSignalClientReadiness } from "@/lib/notifications/onesignal";
+import {
+  detectPushDeviceContext,
+  isOneSignalConfigured,
+  requestOrderPushSubscription,
+  syncExistingPushSubscription,
+  type PushDeviceContext,
+} from "@/lib/notifications/onesignal";
 import {
   getOrderTrackChannel,
   ORDER_EVENT_STATUS_CHANGED,
@@ -21,9 +43,67 @@ import {
 import { cn, formatOrderNumber, formatTimeShort } from "@/lib/utils";
 import type { PublicOrderView } from "@/types/order";
 
+export const LAST_ORDER_TOKEN_KEY = "cafe_pager_last_token";
+
 interface CustomerOrderTrackerProps {
   initialOrder: PublicOrderView;
   token: string;
+}
+
+type PushUiState =
+  | { kind: "idle" }
+  | { kind: "activating" }
+  | { kind: "active"; message: string }
+  | { kind: "notice"; message: string };
+
+const SERVER_DEVICE_CONTEXT: PushDeviceContext = {
+  platform: "web",
+  isIos: false,
+  isStandalonePwa: false,
+  requiresIosHomeScreen: false,
+};
+
+let cachedClientContext: PushDeviceContext | null = null;
+
+function subscribeNoop() {
+  return () => {};
+}
+
+function getClientDeviceContextSnapshot(): PushDeviceContext {
+  if (!cachedClientContext) {
+    cachedClientContext = detectPushDeviceContext();
+  }
+  return cachedClientContext;
+}
+
+function getServerDeviceContextSnapshot(): PushDeviceContext {
+  return SERVER_DEVICE_CONTEXT;
+}
+
+function playReadyChime(audioCtx: AudioContext | null) {
+  if (!audioCtx) return;
+  try {
+    if (audioCtx.state === "suspended") {
+      void audioCtx.resume();
+    }
+    const now = audioCtx.currentTime;
+    const notes = [880, 1174.66]; // Warm A5 -> D6 chime
+    notes.forEach((freq, index) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now + index * 0.16);
+      gain.gain.setValueAtTime(0.001, now + index * 0.16);
+      gain.gain.exponentialRampToValueAtTime(0.18, now + index * 0.16 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + index * 0.16 + 0.45);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now + index * 0.16);
+      osc.stop(now + index * 0.16 + 0.48);
+    });
+  } catch {
+    // Ignore audio restrictions if browser blocked playback
+  }
 }
 
 export function CustomerOrderTracker({
@@ -35,7 +115,50 @@ export function CustomerOrderTracker({
     "expired" | "invalid" | null
   >(null);
   const [syncWarning, setSyncWarning] = useState<string | null>(null);
-  const [pushNotice, setPushNotice] = useState<string | null>(null);
+  const [pushState, setPushState] = useState<PushUiState>({ kind: "idle" });
+  const [chimeEnabled, setChimeEnabled] = useState(false);
+
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const prevStatusRef = useRef(initialOrder.status);
+
+  const deviceContext = useSyncExternalStore(
+    subscribeNoop,
+    getClientDeviceContextSnapshot,
+    getServerDeviceContextSnapshot,
+  );
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(LAST_ORDER_TOKEN_KEY, token);
+    } catch {
+      // Ignore storage failures in private browsing modes
+    }
+  }, [token]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void syncExistingPushSubscription(token).then((result) => {
+      if (cancelled || !result?.ok) return;
+      setPushState({
+        kind: "active",
+        message: "Push notifications are active for this order.",
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
+  useEffect(() => {
+    if (
+      prevStatusRef.current !== "ready" &&
+      order.status === "ready" &&
+      chimeEnabled
+    ) {
+      playReadyChime(audioCtxRef.current);
+    }
+    prevStatusRef.current = order.status;
+  }, [order.status, chimeEnabled]);
 
   const refreshOrder = useCallback(async () => {
     try {
@@ -92,9 +215,40 @@ export function CustomerOrderTracker({
     },
   });
 
-  const handleNotificationTap = () => {
-    const readiness = getOneSignalClientReadiness();
-    setPushNotice(readiness.message);
+  const handleEnablePush = async () => {
+    setPushState({ kind: "activating" });
+    const result = await requestOrderPushSubscription(token);
+    if (result.ok) {
+      setPushState({
+        kind: "active",
+        message: "Push notifications are active for this order.",
+      });
+    } else {
+      setPushState({
+        kind: "notice",
+        message: result.message,
+      });
+    }
+  };
+
+  const handleToggleChime = () => {
+    if (!chimeEnabled && typeof window !== "undefined") {
+      try {
+        const AudioContextCtor =
+          window.AudioContext ||
+          (window as unknown as { webkitAudioContext?: typeof AudioContext })
+            .webkitAudioContext;
+        if (AudioContextCtor && !audioCtxRef.current) {
+          audioCtxRef.current = new AudioContextCtor();
+        }
+        if (audioCtxRef.current?.state === "suspended") {
+          void audioCtxRef.current.resume();
+        }
+      } catch {
+        // Ignore if Web Audio API unavailable
+      }
+    }
+    setChimeEnabled((prev) => !prev);
   };
 
   if (tokenErrorState === "expired") {
@@ -134,6 +288,7 @@ export function CustomerOrderTracker({
   const meta = ORDER_STATUS_META[order.status];
   const isReady = order.status === "ready";
   const isCompleted = order.status === "completed";
+  const oneSignalEnabled = isOneSignalConfigured();
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas">
@@ -229,26 +384,81 @@ export function CustomerOrderTracker({
             </div>
 
             {!isReady && !isCompleted && (
-              <div className="flex flex-col gap-2.5 pt-1">
-                <Button
-                  variant="primary"
-                  size="lg"
-                  onClick={handleNotificationTap}
-                  className="w-full"
-                >
-                  <Bell className="h-4 w-4" aria-hidden="true" />
-                  Notify Me When Ready
-                </Button>
+              <div className="flex flex-col gap-3 pt-1">
+                {deviceContext.requiresIosHomeScreen ? (
+                  <div className="flex flex-col gap-3 rounded-2xl border border-[#E8D7C5] bg-[#FDF8F2] p-4">
+                    <div className="flex items-start gap-2.5">
+                      <Smartphone
+                        className="mt-0.5 h-4 w-4 shrink-0 text-caramel"
+                        aria-hidden="true"
+                      />
+                      <div className="text-xs leading-relaxed text-charcoal">
+                        <p className="font-semibold text-espresso">
+                          Live screen updates are active right here
+                        </p>
+                        <p className="mt-1">
+                          Keep this Safari page open with zero setup. Want
+                          iPhone lock-screen alerts? Tap{" "}
+                          <span className="inline-flex items-center gap-0.5 font-semibold text-espresso">
+                            Share <Share className="h-3 w-3" aria-hidden="true" />
+                          </span>{" "}
+                          → <strong>Add to Home Screen</strong>, then open Cafe
+                          Pager.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ) : pushState.kind === "active" ? (
+                  <div className="flex items-center gap-3 rounded-2xl border border-[#B6E0C9] bg-[#EAF6EF] px-4 py-3.5 text-sm font-semibold text-[#1A6A43]">
+                    <BellRing className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{pushState.message}</span>
+                  </div>
+                ) : (
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    loading={pushState.kind === "activating"}
+                    disabled={!oneSignalEnabled}
+                    onClick={() => void handleEnablePush()}
+                    className="w-full"
+                  >
+                    <Bell className="h-4 w-4" aria-hidden="true" />
+                    Notify Me When Ready
+                  </Button>
+                )}
 
-                {pushNotice && (
+                {pushState.kind === "notice" && (
                   <div className="flex items-start gap-2.5 rounded-xl border border-[#E8D7C5] bg-[#FDF8F2] p-3 text-xs leading-relaxed text-charcoal">
                     <Info
                       className="mt-0.5 h-4 w-4 shrink-0 text-caramel"
                       aria-hidden="true"
                     />
-                    <span>{pushNotice}</span>
+                    <span>{pushState.message}</span>
                   </div>
                 )}
+
+                <button
+                  type="button"
+                  onClick={handleToggleChime}
+                  className={cn(
+                    "inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-colors",
+                    chimeEnabled
+                      ? "border-[#C98556] bg-[#FDF8F2] text-caramel"
+                      : "border-border-warm bg-surface text-charcoal hover:bg-subtle",
+                  )}
+                >
+                  {chimeEnabled ? (
+                    <>
+                      <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      On-screen ready chime enabled
+                    </>
+                  ) : (
+                    <>
+                      <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
+                      Play chime on this screen when ready (optional)
+                    </>
+                  )}
+                </button>
               </div>
             )}
 

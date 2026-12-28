@@ -83,16 +83,13 @@ export interface StationOrderView {
   expiresAt: string | null;
 }
 
-export interface PushNotificationPreparation {
-  readyToDispatch: boolean;
+export interface PushDeliveryResult {
   provider: "onesignal";
+  attempted: boolean;
+  delivered: boolean;
   subscriberCount: number;
-  subscriptionIds: string[];
-  payload: {
-    title: string;
-    body: string;
-    orderNumber: number;
-  };
+  recipients: number;
+  notificationId: string | null;
   note: string;
 }
 

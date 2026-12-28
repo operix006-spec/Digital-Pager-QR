@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { ORDER_STATUS_META } from "@/lib/constants";
+import { sendOrderReadyPushNotification } from "@/lib/notifications/onesignal-server";
 import {
   broadcastOrderTrackChange,
   broadcastStationChange,
@@ -17,7 +17,7 @@ import type { Json } from "@/types/database";
 import type {
   OrderItem,
   OrderTrackResult,
-  PushNotificationPreparation,
+  PushDeliveryResult,
   PushPlatform,
   StationOrderView,
 } from "@/types/order";
@@ -202,7 +202,7 @@ export async function updateOrderStatus(
   rawNextStatus: unknown,
 ): Promise<{
   order: StationOrderView;
-  pushPreparation: PushNotificationPreparation | null;
+  pushResult: PushDeliveryResult | null;
 }> {
   if (!isValidUuid(orderId)) {
     throw new ValidationError("Invalid order ID.");
@@ -263,7 +263,7 @@ export async function updateOrderStatus(
     });
   }
 
-  let pushPreparation: PushNotificationPreparation | null = null;
+  let pushResult: PushDeliveryResult | null = null;
   if (finalStatus === "ready" && currentStatus !== "ready") {
     const { data: subs } = await supabase
       .from("customer_push_subscriptions")
@@ -271,18 +271,11 @@ export async function updateOrderStatus(
       .eq("order_id", updated.id);
 
     const subscriptionIds = (subs ?? []).map((row) => row.subscription_id);
-    pushPreparation = {
-      readyToDispatch: false,
-      provider: "onesignal",
-      subscriberCount: subscriptionIds.length,
+    pushResult = await sendOrderReadyPushNotification({
+      orderNumber: updated.order_number,
+      token: latestToken.token,
       subscriptionIds,
-      payload: {
-        title: `Order #${updated.order_number} Ready`,
-        body: ORDER_STATUS_META.ready.customerHeadline,
-        orderNumber: updated.order_number,
-      },
-      note: "OneSignal server-side notification delivery will be activated in Phase 5.",
-    };
+    });
   }
 
   return {
@@ -296,7 +289,7 @@ export async function updateOrderStatus(
       token: latestToken.token,
       expiresAt: latestToken.expiresAt,
     },
-    pushPreparation,
+    pushResult,
   };
 }
 
