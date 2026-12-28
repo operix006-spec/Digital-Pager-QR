@@ -314,60 +314,72 @@ export function CustomerOrderTracker({
           elevated
           className={cn(
             "overflow-hidden rounded-3xl transition-all duration-300",
-            isReady &&
-              "border-[var(--status-ready-border)] bg-gradient-to-b from-[#EBF7F0] via-white to-white",
+            isReady && "border-[var(--status-ready-border)]",
           )}
         >
-          <CardContent className="flex flex-col gap-6 p-5 sm:p-6">
-            {/* Top Status & Order Number */}
-            {isReady ? (
-              <div className="animate-soft-enter flex flex-col items-center pt-2 text-center">
-                <div className="relative mb-4 flex h-16 w-16 items-center justify-center">
-                  <span
-                    className="animate-ready-halo absolute inset-0 rounded-full bg-[#17663F]/25"
-                    aria-hidden="true"
-                  />
-                  <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-[#17663F] text-white shadow-sm">
-                    <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
-                  </span>
-                </div>
-
-                <span className="rounded-full border border-[var(--status-ready-border)] bg-white px-3 py-1 font-mono text-xs font-semibold text-[var(--status-ready-ink)] tabular-nums">
-                  Order {formatOrderNumber(order.orderNumber)}
+          {/* Digital Coffee Pass Header */}
+          {isReady ? (
+            <div className="animate-soft-enter flex flex-col items-center bg-[#16653E] px-6 py-8 text-center text-white">
+              <div className="relative mb-4 flex h-16 w-16 items-center justify-center">
+                <span
+                  className="animate-ready-halo absolute inset-0 rounded-full bg-white/30"
+                  aria-hidden="true"
+                />
+                <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-white text-[#16653E] shadow-sm">
+                  <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
                 </span>
+              </div>
 
-                <h1 className="mt-3 text-2xl font-bold tracking-tight text-[#125332] sm:text-3xl">
+              <span className="rounded-full bg-white/15 px-3 py-1 font-mono text-xs font-semibold text-white tabular-nums">
+                Order {formatOrderNumber(order.orderNumber)}
+              </span>
+
+              <h1 className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                {meta.customerHeadline}
+              </h1>
+              <p className="mt-1.5 text-sm font-medium text-[#D9F2E3] sm:text-base">
+                {meta.customerSubtext}
+              </p>
+            </div>
+          ) : (
+            <div className="bg-[#1C1512] px-5 py-6 text-[#FAF6EF] sm:px-6">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[11px] font-semibold tracking-[0.14em] text-[#E6AE82] uppercase">
+                    Digital Order Pass
+                  </p>
+                  <h1 className="mt-1 font-mono text-5xl font-bold tracking-tight text-white tabular-nums">
+                    {formatOrderNumber(order.orderNumber)}
+                  </h1>
+                </div>
+                <StatusBadge status={order.status} />
+              </div>
+
+              <div className="mt-5 rounded-2xl border border-white/10 bg-white/7 px-4 py-3.5">
+                <p className="text-base font-semibold text-white">
                   {meta.customerHeadline}
-                </h1>
-                <p className="mt-1.5 text-sm font-medium text-[#1D6B44] sm:text-base">
+                </p>
+                <p className="mt-0.5 text-sm text-[#CFC4B8]">
                   {meta.customerSubtext}
                 </p>
               </div>
-            ) : (
-              <div className="flex flex-col gap-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-[11px] font-semibold tracking-[0.1em] text-muted uppercase">
-                      Order Number
-                    </p>
-                    <h1 className="mt-1 font-mono text-4xl font-bold tracking-tight text-espresso tabular-nums sm:text-5xl">
-                      {formatOrderNumber(order.orderNumber)}
-                    </h1>
-                  </div>
-                  <StatusBadge status={order.status} />
-                </div>
+            </div>
+          )}
 
-                <div className="rounded-2xl bg-surface-tinted px-4 py-3.5">
-                  <p className="text-base font-semibold text-espresso">
-                    {meta.customerHeadline}
-                  </p>
-                  <p className="mt-0.5 text-sm text-charcoal">
-                    {meta.customerSubtext}
-                  </p>
-                </div>
-              </div>
-            )}
+          {/* Perforated Ticket Divider */}
+          <div className="relative flex items-center bg-surface">
+            <span
+              className="h-5 w-2.5 rounded-r-full border-y border-r border-border-warm bg-canvas"
+              aria-hidden="true"
+            />
+            <div className="mx-2 flex-1 border-t border-dashed border-border-warm" />
+            <span
+              className="h-5 w-2.5 rounded-l-full border-y border-l border-border-warm bg-canvas"
+              aria-hidden="true"
+            />
+          </div>
 
+          <CardContent className="flex flex-col gap-5 pt-4 sm:px-6 sm:pb-6">
             {/* Progress Bar */}
             <OrderProgressTracker status={order.status} />
 
@@ -383,7 +395,7 @@ export function CustomerOrderTracker({
             {!isReady && !isCompleted && (
               <div className="flex flex-col gap-3 border-t border-border-subtle pt-4">
                 {deviceContext.requiresIosHomeScreen ? (
-                  <div className="flex items-start gap-3 rounded-2xl bg-[#FDF8F2] p-4">
+                  <div className="flex items-start gap-3 rounded-2xl bg-[#FDF7F2] p-4 border border-[#F0DEC9]">
                     <Smartphone
                       className="mt-0.5 h-4 w-4 shrink-0 text-caramel"
                       aria-hidden="true"
@@ -409,7 +421,7 @@ export function CustomerOrderTracker({
                 ) : (
                   <div className="flex flex-col gap-2">
                     <Button
-                      variant="primary"
+                      variant="caramel"
                       size="lg"
                       loading={pushState.kind === "activating"}
                       disabled={!oneSignalEnabled}
@@ -427,7 +439,7 @@ export function CustomerOrderTracker({
                 )}
 
                 {pushState.kind === "notice" && (
-                  <div className="flex items-start gap-2.5 rounded-xl bg-[#FDF8F2] p-3 text-xs leading-relaxed text-charcoal">
+                  <div className="flex items-start gap-2.5 rounded-xl bg-[#FDF7F2] p-3 text-xs leading-relaxed text-charcoal">
                     <Info
                       className="mt-0.5 h-4 w-4 shrink-0 text-caramel"
                       aria-hidden="true"
@@ -442,7 +454,7 @@ export function CustomerOrderTracker({
                   className={cn(
                     "inline-flex cursor-pointer items-center justify-center gap-1.5 self-center rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
                     chimeEnabled
-                      ? "bg-[#FDF8F2] text-caramel"
+                      ? "bg-[#FDF7F2] text-caramel"
                       : "text-muted hover:bg-subtle hover:text-espresso",
                   )}
                 >

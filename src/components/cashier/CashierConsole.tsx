@@ -5,8 +5,12 @@ import Link from "next/link";
 import {
   Check,
   CheckCircle2,
+  Coffee,
   Copy,
+  Croissant,
+  CupSoda,
   ExternalLink,
+  Flame,
   Minus,
   Monitor,
   Plus,
@@ -17,13 +21,7 @@ import {
 } from "lucide-react";
 import { StationHeader } from "@/components/layout/StationHeader";
 import { Button } from "@/components/ui/Button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/Card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { QrCodeCanvas } from "@/components/ui/QrCodeCanvas";
 import { RealtimeBadge } from "@/components/ui/RealtimeBadge";
 import { StatePanel } from "@/components/ui/StatePanel";
@@ -37,7 +35,7 @@ import {
   formatElapsedTime,
   formatOrderNumber,
 } from "@/lib/utils";
-import type { OrderItem, StationOrderView } from "@/types/order";
+import type { MenuCatalogItem, OrderItem, StationOrderView } from "@/types/order";
 
 interface CashierConsoleProps {
   initialOrders: StationOrderView[];
@@ -53,6 +51,19 @@ const MENU_CATEGORIES = [
 ] as const;
 
 type MenuCategoryFilter = (typeof MENU_CATEGORIES)[number];
+
+function CategoryIcon({ category }: { category: MenuCatalogItem["category"] }) {
+  switch (category) {
+    case "Cold Coffee":
+      return <CupSoda className="h-4 w-4" aria-hidden="true" />;
+    case "Signature":
+      return <Sparkles className="h-4 w-4" aria-hidden="true" />;
+    case "Espresso":
+      return <Flame className="h-4 w-4" aria-hidden="true" />;
+    case "Pastry":
+      return <Croissant className="h-4 w-4" aria-hidden="true" />;
+  }
+}
 
 export function CashierConsole({
   initialOrders,
@@ -240,14 +251,17 @@ export function CashierConsole({
 
         {/* Primary POS Workspace */}
         <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr] lg:items-start">
-          {/* Left: Fast POS Menu Selection */}
+          {/* Left: Fast Tactile POS Menu */}
           <Card className="min-w-0">
             <CardHeader className="flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <CardTitle>Counter Menu</CardTitle>
-                <CardDescription className="text-xs">
-                  Tap items to add to the order ticket.
-                </CardDescription>
+                <CardTitle className="flex items-center gap-2">
+                  <Coffee className="h-4 w-4 text-caramel" aria-hidden="true" />
+                  <span>Counter Menu</span>
+                </CardTitle>
+                <p className="mt-0.5 text-xs text-charcoal">
+                  Tap items to build an order ticket.
+                </p>
               </div>
               <Button
                 variant="secondary"
@@ -281,7 +295,7 @@ export function CashierConsole({
                       className={cn(
                         "shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors",
                         isActive
-                          ? "border-[#211915] bg-[#211915] text-[#FAF7F2]"
+                          ? "border-[#1C1512] bg-[#1C1512] text-[#FAF6EF]"
                           : "border-border-warm bg-surface-tinted text-charcoal hover:bg-subtle hover:text-espresso",
                       )}
                     >
@@ -300,10 +314,10 @@ export function CashierConsole({
                     <div
                       key={item.id}
                       className={cn(
-                        "group relative flex flex-col justify-between rounded-xl border p-3.5 transition-all duration-150",
+                        "group relative flex flex-col justify-between rounded-2xl border p-3.5 transition-all duration-150",
                         isSelected
-                          ? "border-[#C98556] bg-[#FDF8F2]"
-                          : "border-border-subtle bg-surface-tinted hover:border-[#D6C7B5] hover:bg-white",
+                          ? "border-[#B85D26] bg-[#FDF7F2] shadow-xs"
+                          : "border-border-subtle bg-surface-tinted hover:border-[#CFC0AE] hover:bg-white",
                       )}
                     >
                       <button
@@ -312,11 +326,24 @@ export function CashierConsole({
                         className="cursor-pointer text-left focus:outline-none"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-semibold tracking-wider text-caramel uppercase">
-                            {item.category}
+                          <span className="inline-flex items-center gap-2">
+                            <span
+                              className={cn(
+                                "flex h-7 w-7 items-center justify-center rounded-lg transition-colors",
+                                isSelected
+                                  ? "bg-[#B85D26] text-white"
+                                  : "bg-[#EFE6DA] text-charcoal group-hover:bg-[#1C1512] group-hover:text-white",
+                              )}
+                            >
+                              <CategoryIcon category={item.category} />
+                            </span>
+                            <span className="text-[11px] font-semibold tracking-wider text-muted uppercase">
+                              {item.category}
+                            </span>
                           </span>
+
                           {isSelected ? (
-                            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#B5622C] px-1.5 font-mono text-[11px] font-bold text-white tabular-nums">
+                            <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-[#1C1512] px-2 font-mono text-xs font-bold text-white tabular-nums">
                               {qty}
                             </span>
                           ) : (
@@ -325,7 +352,8 @@ export function CashierConsole({
                             </span>
                           )}
                         </div>
-                        <h3 className="mt-1 text-sm font-semibold text-espresso">
+
+                        <h3 className="mt-2.5 text-sm font-semibold text-espresso">
                           {item.name}
                         </h3>
                         <p className="mt-0.5 line-clamp-1 text-xs text-charcoal">
@@ -334,26 +362,31 @@ export function CashierConsole({
                       </button>
 
                       {isSelected ? (
-                        <div className="mt-3 flex items-center justify-end gap-1.5 border-t border-[#EFE3D4] pt-2.5">
-                          <button
-                            type="button"
-                            onClick={() => adjustQuantity(item.name, -1)}
-                            aria-label={`Decrease ${item.name}`}
-                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border-warm bg-surface text-espresso transition-colors hover:bg-subtle"
-                          >
-                            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                          <span className="min-w-6 text-center font-mono text-xs font-bold tabular-nums">
-                            {qty}
+                        <div className="mt-3 flex items-center justify-between border-t border-[#EADACD] pt-2.5">
+                          <span className="text-xs font-semibold text-caramel">
+                            Added
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => adjustQuantity(item.name, 1)}
-                            aria-label={`Increase ${item.name}`}
-                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border-warm bg-surface text-espresso transition-colors hover:bg-subtle"
-                          >
-                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => adjustQuantity(item.name, -1)}
+                              aria-label={`Decrease ${item.name}`}
+                              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border-warm bg-surface text-espresso transition-colors hover:bg-subtle"
+                            >
+                              <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                            <span className="min-w-6 text-center font-mono text-xs font-bold tabular-nums">
+                              {qty}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => adjustQuantity(item.name, 1)}
+                              aria-label={`Increase ${item.name}`}
+                              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border-warm bg-surface text-espresso transition-colors hover:bg-subtle"
+                            >
+                              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          </div>
                         </div>
                       ) : (
                         <button
@@ -361,7 +394,7 @@ export function CashierConsole({
                           onClick={() => addItem(item.name)}
                           className="mt-3 flex w-full cursor-pointer items-center justify-between border-t border-border-subtle pt-2.5 text-xs font-semibold text-charcoal transition-colors group-hover:text-espresso"
                         >
-                          <span>Add item</span>
+                          <span>Tap to add</span>
                           <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                       )}
@@ -372,38 +405,40 @@ export function CashierConsole({
             </CardContent>
           </Card>
 
-          {/* Right: Order Ticket & Display QR Feedback */}
+          {/* Right: Signature Dark-Capped Order Ticket + Display QR */}
           <div className="flex min-w-0 flex-col gap-5">
-            <Card elevated>
-              <CardHeader className="flex-row items-center justify-between">
+            <Card elevated className="overflow-hidden">
+              <div className="flex items-center justify-between gap-3 bg-[#1C1512] px-5 py-4 text-[#FAF6EF] sm:px-6">
                 <div>
-                  <CardTitle>Order Ticket</CardTitle>
-                  <CardDescription className="text-xs">
+                  <p className="text-[11px] font-semibold tracking-[0.14em] text-[#E6AE82] uppercase">
+                    New Counter Ticket
+                  </p>
+                  <p className="mt-0.5 text-base font-semibold text-white">
                     {totalItemsCount === 0
-                      ? "Ready for next customer"
-                      : `${totalItemsCount} item${totalItemsCount === 1 ? "" : "s"} selected`}
-                  </CardDescription>
+                      ? "Awaiting selection"
+                      : `${totalItemsCount} item${totalItemsCount === 1 ? "" : "s"} in ticket`}
+                  </p>
                 </div>
                 {draftItems.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setDraftItems([])}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-subtle hover:text-espresso"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-medium text-[#EFE6DA] transition-colors hover:bg-white/20"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     Clear
                   </button>
                 )}
-              </CardHeader>
+              </div>
 
               <CardContent className="flex flex-col gap-4">
                 {draftItems.length === 0 ? (
                   <div className="rounded-xl border border-dashed border-border-warm bg-surface-tinted px-4 py-7 text-center">
                     <p className="text-sm font-medium text-espresso">
-                      Ticket is empty
+                      No drinks selected yet
                     </p>
                     <p className="mt-1 text-xs text-muted">
-                      Select drinks on the left or click Demo Order (#1042).
+                      Tap items on the left or click Demo Order (#1042).
                     </p>
                   </div>
                 ) : (
@@ -413,7 +448,7 @@ export function CashierConsole({
                         key={item.name}
                         className="flex items-center justify-between gap-2 px-3.5 py-2.5"
                       >
-                        <span className="text-sm font-medium text-espresso">
+                        <span className="text-sm font-semibold text-espresso">
                           {item.name}
                         </span>
                         <div className="flex items-center gap-1.5">
@@ -458,14 +493,14 @@ export function CashierConsole({
                       aria-hidden="true"
                     />
                     <span>
-                      Order {formatOrderNumber(createdBannerOrderNumber)} is live
-                      on Customer Display.
+                      Order {formatOrderNumber(createdBannerOrderNumber)} sent
+                      to Customer Display.
                     </span>
                   </div>
                 )}
 
                 <Button
-                  variant="primary"
+                  variant="caramel"
                   size="lg"
                   loading={isSubmitting}
                   disabled={draftItems.length === 0}
@@ -497,7 +532,7 @@ export function CashierConsole({
                     <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
                       <QrCodeCanvas
                         value={issuedTrackUrl}
-                        size={128}
+                        size={126}
                         label={`QR code for order ${activeIssuedOrder.orderNumber}`}
                         className="shrink-0 rounded-2xl p-2.5 sm:p-3"
                       />
@@ -513,7 +548,7 @@ export function CashierConsole({
                           {copiedToken === activeIssuedOrder.token ? (
                             <>
                               <Check
-                                className="h-3.5 w-3.5 text-[#17663F]"
+                                className="h-3.5 w-3.5 text-[#16653E]"
                                 aria-hidden="true"
                               />
                               Copied Link
@@ -562,9 +597,9 @@ export function CashierConsole({
           <CardHeader className="flex-row items-center justify-between gap-2">
             <div>
               <CardTitle>Recent Orders</CardTitle>
-              <CardDescription className="text-xs">
-                Real-time status across Cashier, Display, and Barista.
-              </CardDescription>
+              <p className="mt-0.5 text-xs text-charcoal">
+                Live status across Cashier, Display, and Barista.
+              </p>
             </div>
             <span className="rounded-full bg-subtle px-2.5 py-1 font-mono text-xs font-semibold text-charcoal tabular-nums">
               {orders.length}

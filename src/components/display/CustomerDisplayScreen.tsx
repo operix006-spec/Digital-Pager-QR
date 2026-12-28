@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Coffee, RefreshCw } from "lucide-react";
+import { Coffee, RefreshCw, Smartphone } from "lucide-react";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { Button } from "@/components/ui/Button";
 import { QrCodeCanvas } from "@/components/ui/QrCodeCanvas";
@@ -27,7 +27,7 @@ interface CustomerDisplayScreenProps {
 function getDisplaySupportCopy(status: StationOrderView["status"]): string {
   switch (status) {
     case "new":
-      return "Follow your order live from your phone.";
+      return "Scan to follow live progress on your phone.";
     case "preparing":
       return "Your order is almost ready.";
     case "ready":
@@ -114,7 +114,7 @@ export function CustomerDisplayScreen({
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-5 py-8 sm:px-8">
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col items-center justify-center px-5 py-7 sm:px-8">
         {error ? (
           <StatePanel
             kind="error"
@@ -127,52 +127,89 @@ export function CustomerDisplayScreen({
         ) : activeOrder && qrTargetUrl ? (
           <div
             key={activeOrder.id}
-            className="animate-soft-enter flex w-full max-w-xl flex-col items-center rounded-3xl border border-border-warm bg-surface px-6 py-9 text-center shadow-elevated sm:px-12 sm:py-12"
+            className="animate-soft-enter grid w-full max-w-4xl overflow-hidden rounded-3xl border border-border-warm bg-surface shadow-elevated md:grid-cols-[1fr_1.05fr]"
           >
-            <div className="flex items-center gap-3">
-              <span className="text-xs font-semibold tracking-[0.12em] text-muted uppercase">
-                Order
-              </span>
-              <StatusBadge status={activeOrder.status} />
+            {/* Left Espresso Order Panel */}
+            <div className="flex flex-col justify-between gap-8 bg-[#1C1512] p-7 text-[#FAF6EF] sm:p-10">
+              <div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[11px] font-semibold tracking-[0.16em] text-[#E6AE82] uppercase">
+                    Active Order
+                  </span>
+                  <StatusBadge status={activeOrder.status} />
+                </div>
+
+                <p className="mt-4 font-mono text-6xl font-bold tracking-tight text-white tabular-nums sm:text-7xl">
+                  {formatOrderNumber(activeOrder.orderNumber)}
+                </p>
+
+                <p className="mt-4 text-lg font-medium leading-snug text-[#EAE0D5] sm:text-xl">
+                  {getDisplaySupportCopy(activeOrder.status)}
+                </p>
+              </div>
+
+              <div className="border-t border-white/15 pt-5">
+                <p className="text-[11px] font-semibold tracking-[0.12em] text-[#B8ABA0] uppercase">
+                  Order Items
+                </p>
+                <ul className="mt-2.5 flex flex-col gap-2">
+                  {activeOrder.items.map((item, idx) => (
+                    <li
+                      key={`${item.name}-${idx}`}
+                      className="flex items-center gap-3 text-base font-medium text-white"
+                    >
+                      <span className="inline-flex min-w-7 items-center justify-center rounded-md bg-white/12 px-1.5 py-0.5 font-mono text-xs font-bold text-[#E6AE82] tabular-nums">
+                        {item.quantity}×
+                      </span>
+                      <span>{item.name}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
 
-            <p className="mt-2 font-mono text-6xl font-bold tracking-tight text-espresso tabular-nums sm:text-7xl">
-              {formatOrderNumber(activeOrder.orderNumber)}
-            </p>
+            {/* Right Illuminated Porcelain QR Stage */}
+            <div className="flex flex-col items-center justify-center bg-white px-6 py-9 text-center sm:px-10 sm:py-12">
+              <div className="flex w-full justify-center">
+                <QrCodeCanvas
+                  value={qrTargetUrl}
+                  size={272}
+                  label={`Scan QR to track Order ${activeOrder.orderNumber}`}
+                  className="border-border-subtle bg-white p-3 shadow-card"
+                />
+              </div>
 
-            <div className="my-7 flex w-full justify-center sm:my-8">
-              <QrCodeCanvas
-                value={qrTargetUrl}
-                size={272}
-                label={`Scan QR to track Order ${activeOrder.orderNumber}`}
-              />
+              <h1 className="mt-6 text-2xl font-bold tracking-tight text-espresso sm:text-3xl">
+                {DISPLAY_COPY.scanPrompt}
+              </h1>
+
+              <p className="mt-2 inline-flex items-center gap-1.5 text-sm font-medium text-charcoal">
+                <Smartphone
+                  className="h-4 w-4 shrink-0 text-caramel"
+                  aria-hidden="true"
+                />
+                <span>Point your phone camera — no app required</span>
+              </p>
             </div>
-
-            <h1 className="text-2xl font-bold tracking-tight text-espresso sm:text-3xl">
-              {DISPLAY_COPY.scanPrompt}
-            </h1>
-
-            <p className="mt-2 text-base font-medium text-charcoal sm:text-lg">
-              {getDisplaySupportCopy(activeOrder.status)}
-            </p>
-
-            <p className="mt-5 border-t border-border-subtle pt-4 text-xs font-medium tracking-wide text-muted sm:text-sm">
-              {activeOrder.items
-                .map((item) => `${item.quantity}× ${item.name}`)
-                .join("  ·  ")}
-            </p>
           </div>
         ) : (
-          <div className="animate-soft-enter flex w-full max-w-lg flex-col items-center rounded-3xl border border-border-warm bg-surface px-8 py-14 text-center shadow-card">
-            <span className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-border-warm bg-subtle text-caramel">
-              <Coffee className="h-7 w-7" aria-hidden="true" />
-            </span>
-            <h1 className="text-2xl font-bold tracking-tight text-espresso sm:text-3xl">
-              {DISPLAY_COPY.waitingHeadline}
-            </h1>
-            <p className="mt-2.5 max-w-sm text-sm leading-relaxed text-charcoal">
-              {DISPLAY_COPY.waitingSubtext}
-            </p>
+          <div className="animate-soft-enter flex w-full max-w-lg flex-col items-center overflow-hidden rounded-3xl border border-border-warm bg-surface text-center shadow-elevated">
+            <div className="flex w-full flex-col items-center bg-[#1C1512] px-8 py-9 text-white">
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/10 text-[#E6AE82]">
+                <Coffee className="h-7 w-7" aria-hidden="true" />
+              </span>
+              <span className="mt-4 text-[11px] font-semibold tracking-[0.16em] text-[#E6AE82] uppercase">
+                Counter Standby
+              </span>
+            </div>
+            <div className="px-8 py-9">
+              <h1 className="text-2xl font-bold tracking-tight text-espresso">
+                {DISPLAY_COPY.waitingHeadline}
+              </h1>
+              <p className="mt-2 max-w-sm text-sm leading-relaxed text-charcoal">
+                {DISPLAY_COPY.waitingSubtext}
+              </p>
+            </div>
           </div>
         )}
       </main>

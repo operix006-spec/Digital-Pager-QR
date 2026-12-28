@@ -33,12 +33,11 @@ interface BaristaDashboardProps {
   initialError?: string | null;
 }
 
-const CARD_ACCENT_STYLES: Record<OrderStatus, string> = {
-  new: "border-t-[3px] border-t-[#D17B1F]",
-  preparing: "border-t-[3px] border-t-[#B5622C]",
-  ready:
-    "border-[var(--status-ready-border)] border-t-[3px] border-t-[#17663F] bg-[#F9FCFA]",
-  completed: "",
+const TICKET_HEADER_STYLES: Record<OrderStatus, string> = {
+  new: "bg-[#FDF3E3] text-espresso border-b border-[#F0D2A4]",
+  preparing: "bg-[#1C1512] text-[#FAF6EF]",
+  ready: "bg-[#E7F4EC] text-[#16653E] border-b border-[#ADD9BE]",
+  completed: "bg-surface-tinted",
 };
 
 export function BaristaDashboard({
@@ -63,12 +62,10 @@ export function BaristaDashboard({
   const prepQueue = useMemo(() => {
     return orders
       .filter((order) => order.status === "new" || order.status === "preparing")
-      .sort((a, b) => {
-        // Show Preparing alongside New in FIFO order so active tickets always stay top-left
-        return (
-          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-        );
-      });
+      .sort(
+        (a, b) =>
+          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
+      );
   }, [orders]);
 
   const readyQueue = useMemo(() => {
@@ -174,15 +171,14 @@ export function BaristaDashboard({
       />
 
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-5 sm:px-6 lg:py-6">
-        {/* Compact Queue Summary Bar */}
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-warm bg-surface px-4 py-3 shadow-card sm:px-5">
+        {/* Barista Header Bar */}
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-warm bg-surface px-4 py-3.5 shadow-card sm:px-5">
           <div>
             <h1 className="text-base font-semibold tracking-tight text-espresso sm:text-lg">
-              Barista Prep Queue
+              Espresso Bar Queue
             </h1>
             <p className="text-xs text-charcoal">
-              Oldest tickets appear first. Updates reach customer phones
-              instantly.
+              Oldest orders first · Customer trackers update immediately.
             </p>
           </div>
 
@@ -238,7 +234,7 @@ export function BaristaDashboard({
           </div>
         )}
 
-        {/* Active Prep Queue (New & Preparing first) */}
+        {/* Active Prep Tickets */}
         <section className="flex flex-col gap-4">
           {prepQueue.length === 0 ? (
             <StatePanel
@@ -250,28 +246,41 @@ export function BaristaDashboard({
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {prepQueue.map((order) => {
                 const isUpdating = pendingOrderId === order.id;
+                const isPreparing = order.status === "preparing";
 
                 return (
                   <Card
                     key={order.id}
                     elevated
-                    className={cn(
-                      "flex min-w-0 flex-col justify-between overflow-hidden transition-all duration-150",
-                      CARD_ACCENT_STYLES[order.status],
-                    )}
+                    className="flex min-w-0 flex-col justify-between overflow-hidden transition-all duration-150"
                   >
-                    <CardHeader className="flex-row items-start justify-between gap-2 pb-3.5">
+                    <div
+                      className={cn(
+                        "flex items-start justify-between gap-2 px-5 py-4",
+                        TICKET_HEADER_STYLES[order.status],
+                      )}
+                    >
                       <div>
-                        <CardTitle className="font-mono text-2xl font-bold tabular-nums">
+                        <p
+                          className={cn(
+                            "font-mono text-2xl font-bold tabular-nums",
+                            isPreparing ? "text-white" : "text-espresso",
+                          )}
+                        >
                           {formatOrderNumber(order.orderNumber)}
-                        </CardTitle>
-                        <CardDescription className="mt-0.5 font-mono text-xs">
+                        </p>
+                        <p
+                          className={cn(
+                            "mt-0.5 font-mono text-xs",
+                            isPreparing ? "text-[#C6B9AC]" : "text-charcoal",
+                          )}
+                        >
                           {formatTimeShort(order.createdAt)} ·{" "}
                           {formatElapsedTime(order.createdAt)}
-                        </CardDescription>
+                        </p>
                       </div>
                       <StatusBadge status={order.status} size="sm" />
-                    </CardHeader>
+                    </div>
 
                     <CardContent className="flex flex-1 flex-col justify-between gap-5 pt-4">
                       <OrderItemsList items={order.items} variant="clean" />
@@ -337,7 +346,7 @@ export function BaristaDashboard({
               <h2 className="text-sm font-semibold tracking-tight text-espresso">
                 Ready for Counter Pickup
               </h2>
-              <span className="font-mono text-xs font-semibold text-[#17663F] tabular-nums">
+              <span className="font-mono text-xs font-semibold text-[#16653E] tabular-nums">
                 {readyQueue.length} waiting
               </span>
             </div>
@@ -349,25 +358,31 @@ export function BaristaDashboard({
                 return (
                   <Card
                     key={order.id}
-                    className={cn(
-                      "flex min-w-0 flex-col justify-between overflow-hidden transition-all duration-150",
-                      CARD_ACCENT_STYLES.ready,
-                    )}
+                    className="flex min-w-0 flex-col justify-between overflow-hidden border-[var(--status-ready-border)]"
                   >
-                    <CardHeader className="flex-row items-start justify-between gap-2 pb-3.5">
+                    <div
+                      className={cn(
+                        "flex items-start justify-between gap-2 px-5 py-3.5",
+                        TICKET_HEADER_STYLES.ready,
+                      )}
+                    >
                       <div>
-                        <CardTitle className="font-mono text-2xl font-bold tabular-nums">
+                        <p className="font-mono text-2xl font-bold text-[#125332] tabular-nums">
                           {formatOrderNumber(order.orderNumber)}
-                        </CardTitle>
-                        <CardDescription className="mt-0.5 font-mono text-xs">
+                        </p>
+                        <p className="mt-0.5 font-mono text-xs text-[#1D6B44]">
                           Ready {formatElapsedTime(order.updatedAt)}
-                        </CardDescription>
+                        </p>
                       </div>
                       <StatusBadge status={order.status} size="sm" />
-                    </CardHeader>
+                    </div>
 
                     <CardContent className="flex flex-1 flex-col justify-between gap-4 pt-4">
-                      <OrderItemsList items={order.items} variant="clean" compact />
+                      <OrderItemsList
+                        items={order.items}
+                        variant="clean"
+                        compact
+                      />
 
                       <Button
                         variant="secondary"
@@ -380,7 +395,7 @@ export function BaristaDashboard({
                         className="mt-auto w-full"
                       >
                         <CheckCircle2
-                          className="h-4 w-4 text-[#17663F]"
+                          className="h-4 w-4 text-[#16653E]"
                           aria-hidden="true"
                         />
                         Complete Pickup

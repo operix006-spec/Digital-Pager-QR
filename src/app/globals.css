@@ -1,31 +1,31 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #faf7f2;
+  --bg-canvas: #f5efe6;
   --bg-surface: #ffffff;
-  --bg-surface-tinted: #fcf9f4;
-  --bg-subtle: #f2ece2;
-  --border-warm: #e6ddd0;
-  --border-subtle: #efe8de;
-  --ink-primary: #1b1512;
-  --ink-secondary: #5b5048;
-  --ink-muted: #8c8075;
-  --accent-espresso: #211915;
-  --accent-espresso-hover: #352923;
-  --accent-caramel: #b5622c;
-  --accent-caramel-soft: #fbf1ea;
-  --status-new-bg: #fdf4e6;
-  --status-new-border: #f2d8b1;
-  --status-new-ink: #9a5512;
-  --status-prep-bg: #fceee7;
-  --status-prep-border: #f0c6b1;
-  --status-prep-ink: #a3451d;
-  --status-ready-bg: #e8f5ed;
-  --status-ready-border: #b3dec5;
-  --status-ready-ink: #17663f;
-  --status-done-bg: #f1ede7;
-  --status-done-border: #ded6cb;
-  --status-done-ink: #665c54;
+  --bg-surface-tinted: #fbf8f3;
+  --bg-subtle: #ede4d7;
+  --border-warm: #e2d6c5;
+  --border-subtle: #eee5d8;
+  --ink-primary: #1c1512;
+  --ink-secondary: #594d44;
+  --ink-muted: #887b70;
+  --accent-espresso: #1c1512;
+  --accent-espresso-hover: #30251f;
+  --accent-caramel: #b85d26;
+  --accent-caramel-soft: #fcf1ea;
+  --status-new-bg: #fdf3e3;
+  --status-new-border: #f0d2a4;
+  --status-new-ink: #975210;
+  --status-prep-bg: #fcece4;
+  --status-prep-border: #eec2ab;
+  --status-prep-ink: #a2431a;
+  --status-ready-bg: #e7f4ec;
+  --status-ready-border: #add9be;
+  --status-ready-ink: #16653e;
+  --status-done-bg: #efeae3;
+  --status-done-border: #dad0c3;
+  --status-done-ink: #645a51;
 }
 
 @theme inline {
@@ -59,14 +59,14 @@ body {
 
 .shadow-card {
   box-shadow:
-    0 1px 2px rgba(27, 21, 18, 0.04),
-    0 8px 24px -14px rgba(27, 21, 18, 0.08);
+    0 1px 2px rgba(28, 21, 18, 0.04),
+    0 10px 26px -14px rgba(28, 21, 18, 0.1);
 }
 
 .shadow-elevated {
   box-shadow:
-    0 2px 6px rgba(27, 21, 18, 0.04),
-    0 20px 44px -20px rgba(27, 21, 18, 0.12);
+    0 2px 8px rgba(28, 21, 18, 0.05),
+    0 24px 48px -20px rgba(28, 21, 18, 0.16);
 }
 
 @keyframes softEnter {
@@ -86,11 +86,11 @@ body {
     opacity: 0.55;
   }
   70% {
-    transform: scale(1.22);
+    transform: scale(1.24);
     opacity: 0;
   }
   100% {
-    transform: scale(1.22);
+    transform: scale(1.24);
     opacity: 0;
   }
 }
