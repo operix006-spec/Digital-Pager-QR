@@ -10,7 +10,13 @@ import {
 } from "lucide-react";
 import { StationHeader } from "@/components/layout/StationHeader";
 import { BrandMark } from "@/components/ui/BrandMark";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/Card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/Card";
 import { OrderItemsList } from "@/components/ui/OrderItemsList";
 import { OrderProgressTracker } from "@/components/ui/OrderProgressTracker";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -28,9 +34,9 @@ export default function HomePage() {
     <div className="min-h-screen flex flex-col">
       <StationHeader
         rightSlot={
-          <span className="inline-flex items-center gap-2 rounded-full border border-border-warm bg-surface px-3 py-1.5 text-xs font-medium text-charcoal">
-            <span className="h-2 w-2 rounded-full bg-caramel" />
-            Phase 1 Foundation Ready
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#B6E0C9] bg-[#EAF6EF] px-3 py-1.5 text-xs font-semibold text-[#1A6A43]">
+            <span className="h-2 w-2 rounded-full bg-[#1E8753] animate-pulse" />
+            Live Multi-Device Demo
           </span>
         }
       />
@@ -40,7 +46,7 @@ export default function HomePage() {
           <div className="flex flex-col gap-5">
             <div className="inline-flex w-fit items-center gap-2 rounded-full border border-border-warm bg-surface px-3.5 py-1.5 text-xs font-semibold text-charcoal">
               <Monitor className="h-3.5 w-3.5 text-caramel" aria-hidden="true" />
-              <span>Multi-Device Counter Demonstration</span>
+              <span>Digital Counter Pager · Proof of Concept</span>
             </div>
 
             <h1 className="max-w-xl text-3xl font-bold tracking-tight text-espresso sm:text-4xl lg:text-[42px] lg:leading-[1.12]">
@@ -101,24 +107,25 @@ export default function HomePage() {
               <div className="flex items-center justify-between rounded-xl border border-dashed border-border-warm px-4 py-3 text-xs text-charcoal">
                 <span className="inline-flex items-center gap-2 font-medium text-espresso">
                   <Bell className="h-4 w-4 text-caramel" aria-hidden="true" />
-                  Notify me when ready
+                  Notify Me When Ready
                 </span>
-                <span className="font-mono text-[11px] text-muted">OneSignal (Phase 5)</span>
+                <span className="font-mono text-[11px] text-muted">
+                  OneSignal (Phase 5)
+                </span>
               </div>
             </CardContent>
           </Card>
         </section>
 
         <section className="flex flex-col gap-4">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <h2 className="text-lg font-semibold tracking-tight text-espresso">
-                Counter Stations
-              </h2>
-              <p className="text-sm text-charcoal">
-                Open each interface on its dedicated demo device during client walkthroughs.
-              </p>
-            </div>
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight text-espresso">
+              Counter Stations
+            </h2>
+            <p className="text-sm text-charcoal">
+              Open each interface on its dedicated device during client
+              demonstrations.
+            </p>
           </div>
 
           <div className="grid gap-4 md:grid-cols-3">
@@ -163,22 +170,19 @@ export default function HomePage() {
                 </span>
                 <div>
                   <h3 className="text-sm font-semibold text-espresso">
-                    Customer Mobile Tracker Preview
+                    Customer Mobile Tracker (/order/[token])
                   </h3>
                   <p className="mt-0.5 text-sm text-charcoal">
-                    Inspect the mobile-first QR landing layout at{" "}
-                    <code className="rounded bg-subtle px-1.5 py-0.5 font-mono text-xs text-espresso">
-                      /order/[token]
-                    </code>
-                    .
+                    Create an order on the Cashier console to automatically
+                    generate a unique, scannable QR code on the Customer Display.
                   </p>
                 </div>
               </div>
               <Link
-                href="/order/demo-preview"
+                href="/cashier"
                 className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-border-warm bg-surface px-4 text-xs font-semibold text-espresso transition-colors hover:bg-subtle"
               >
-                Preview Customer View
+                Create Demo Order
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </CardContent>
@@ -190,8 +194,8 @@ export default function HomePage() {
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-4 text-xs text-muted sm:flex-row sm:items-center sm:px-6">
           <BrandMark compact />
           <p>
-            Cafe Pager POC · Built with Next.js App Router, TypeScript, Tailwind CSS &amp;
-            Supabase
+            Cafe Pager POC · Built with Next.js App Router, TypeScript, Tailwind
+            CSS &amp; Supabase
           </p>
         </div>
       </footer>

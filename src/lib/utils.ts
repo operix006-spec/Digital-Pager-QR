@@ -18,7 +18,10 @@ export function formatTimeShort(isoTimestamp: string): string {
   }).format(date);
 }
 
-export function formatElapsedTime(isoTimestamp: string, nowMs: number = Date.now()): string {
+export function formatElapsedTime(
+  isoTimestamp: string,
+  nowMs: number = Date.now(),
+): string {
   const createdMs = new Date(isoTimestamp).getTime();
   if (Number.isNaN(createdMs)) {
     return "Just now";
@@ -49,4 +52,30 @@ export function getPublicAppUrl(fallbackOrigin?: string): string {
   }
 
   return "http://localhost:3000";
+}
+
+function isLocalOrigin(url: string | undefined): boolean {
+  if (!url) return true;
+  return /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(url.trim());
+}
+
+/**
+ * Builds the scannable customer order URL.
+ * Prefers a non-local browser origin (e.g. Vercel deployment) or a non-local
+ * configured NEXT_PUBLIC_APP_URL (e.g. LAN IP during local phone testing).
+ */
+export function buildOrderTrackUrl(
+  token: string,
+  browserOrigin?: string,
+): string {
+  const envUrl = process.env.NEXT_PUBLIC_APP_URL?.trim().replace(/\/+$/, "");
+  const cleanOrigin = browserOrigin?.trim().replace(/\/+$/, "");
+
+  const base = !isLocalOrigin(cleanOrigin)
+    ? cleanOrigin!
+    : !isLocalOrigin(envUrl)
+      ? envUrl!
+      : (cleanOrigin || envUrl || "http://localhost:3000");
+
+  return `${base}/order/${encodeURIComponent(token)}`;
 }
