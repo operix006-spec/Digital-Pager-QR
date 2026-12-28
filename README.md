@@ -77,7 +77,7 @@ Cafe Pager coordinates four dedicated interfaces across separate devices without
 ## Phase Roadmap
 
 - [x] **Phase 1 — Repository & Foundation:** Git initialization, Next.js App Router + TypeScript + Tailwind v4 scaffold, design tokens, reusable UI components, `.gitignore`, `.env.example`, `README.md`.
-- [ ] **Phase 2 — Backend:** Supabase project setup, SQL migrations (`orders`, `order_tokens`, `customer_push_subscriptions`), RLS policies, Realtime publication.
+- [x] **Phase 2 — Backend:** Supabase project `cafe-pager`, SQL migrations (`orders`, `order_tokens`, `customer_push_subscriptions`), strict RLS (`anon`/`authenticated` blocked from direct table queries), Realtime Broadcast channels, and server-side API endpoints.
 - [ ] **Phase 3 — Application Interfaces:** Full Cashier POS, Customer Display with live QR generation, Barista queue transitions, and live `/order/[token]` tracker.
 - [ ] **Phase 4 — Deployment Preparation:** Production verification and GitHub-to-Vercel deployment configuration.
 - [ ] **Phase 5 — Push Notifications:** OneSignal Web Push integration for Android & iPhone PWA.

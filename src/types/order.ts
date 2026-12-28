@@ -64,6 +64,38 @@ export interface PublicOrderView {
   expiresAt: string;
 }
 
+export type OrderTrackResult =
+  | { state: "found"; order: PublicOrderView }
+  | { state: "expired"; orderNumber: number }
+  | { state: "invalid" };
+
+/**
+ * Station projection used by Cashier, Customer Display, and Barista routes.
+ */
+export interface StationOrderView {
+  id: string;
+  orderNumber: number;
+  items: OrderItem[];
+  status: OrderStatus;
+  createdAt: string;
+  updatedAt: string;
+  token: string | null;
+  expiresAt: string | null;
+}
+
+export interface PushNotificationPreparation {
+  readyToDispatch: boolean;
+  provider: "onesignal";
+  subscriberCount: number;
+  subscriptionIds: string[];
+  payload: {
+    title: string;
+    body: string;
+    orderNumber: number;
+  };
+  note: string;
+}
+
 export interface OrderStatusMeta {
   status: OrderStatus;
   label: string;
