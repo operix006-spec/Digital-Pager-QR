@@ -33,6 +33,14 @@ interface BaristaDashboardProps {
   initialError?: string | null;
 }
 
+const CARD_ACCENT_STYLES: Record<OrderStatus, string> = {
+  new: "border-t-[3px] border-t-[#D17B1F]",
+  preparing: "border-t-[3px] border-t-[#B5622C]",
+  ready:
+    "border-[var(--status-ready-border)] border-t-[3px] border-t-[#17663F] bg-[#F9FCFA]",
+  completed: "",
+};
+
 export function BaristaDashboard({
   initialOrders,
   initialError = null,
@@ -52,9 +60,20 @@ export function BaristaDashboard({
     null,
   );
 
-  const activeQueue = useMemo(() => {
+  const prepQueue = useMemo(() => {
     return orders
-      .filter((order) => order.status !== "completed")
+      .filter((order) => order.status === "new" || order.status === "preparing")
+      .sort((a, b) => {
+        // Show Preparing alongside New in FIFO order so active tickets always stay top-left
+        return (
+          new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+        );
+      });
+  }, [orders]);
+
+  const readyQueue = useMemo(() => {
+    return orders
+      .filter((order) => order.status === "ready")
       .sort(
         (a, b) =>
           new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
@@ -83,7 +102,10 @@ export function BaristaDashboard({
     };
   }, [orders, completedOrders.length]);
 
-  const handleStatusChange = async (orderId: string, nextStatus: OrderStatus) => {
+  const handleStatusChange = async (
+    orderId: string,
+    nextStatus: OrderStatus,
+  ) => {
     if (pendingOrderId) return;
 
     setPendingOrderId(orderId);
@@ -133,7 +155,7 @@ export function BaristaDashboard({
         activeRoute="/barista"
         rightSlot={
           <>
-            <RealtimeBadge status={connectionStatus} />
+            <RealtimeBadge status={connectionStatus} liveLabel="Live Queue" />
             <Button
               variant="secondary"
               size="sm"
@@ -151,32 +173,29 @@ export function BaristaDashboard({
         }
       />
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:py-8">
-        {/* Queue KPI Strip */}
-        <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <div className="rounded-2xl border border-border-warm bg-surface p-4 shadow-card">
-            <p className="text-xs font-medium text-muted">New</p>
-            <p className="mt-1 font-mono text-2xl font-bold text-espresso tabular-nums">
-              {counts.newCount}
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-5 sm:px-6 lg:py-6">
+        {/* Compact Queue Summary Bar */}
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-warm bg-surface px-4 py-3 shadow-card sm:px-5">
+          <div>
+            <h1 className="text-base font-semibold tracking-tight text-espresso sm:text-lg">
+              Barista Prep Queue
+            </h1>
+            <p className="text-xs text-charcoal">
+              Oldest tickets appear first. Updates reach customer phones
+              instantly.
             </p>
           </div>
-          <div className="rounded-2xl border border-border-warm bg-surface p-4 shadow-card">
-            <p className="text-xs font-medium text-muted">Preparing</p>
-            <p className="mt-1 font-mono text-2xl font-bold text-caramel tabular-nums">
-              {counts.preparingCount}
-            </p>
-          </div>
-          <div className="rounded-2xl border border-border-warm bg-surface p-4 shadow-card">
-            <p className="text-xs font-medium text-muted">Ready for Pickup</p>
-            <p className="mt-1 font-mono text-2xl font-bold text-[#1A6A43] tabular-nums">
-              {counts.readyCount}
-            </p>
-          </div>
-          <div className="rounded-2xl border border-border-warm bg-surface p-4 shadow-card">
-            <p className="text-xs font-medium text-muted">Completed</p>
-            <p className="mt-1 font-mono text-2xl font-bold text-charcoal tabular-nums">
-              {counts.completedCount}
-            </p>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--status-new-border)] bg-[var(--status-new-bg)] px-3 py-1 text-xs font-semibold text-[var(--status-new-ink)] tabular-nums">
+              New: {counts.newCount}
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--status-prep-border)] bg-[var(--status-prep-bg)] px-3 py-1 text-xs font-semibold text-[var(--status-prep-ink)] tabular-nums">
+              Preparing: {counts.preparingCount}
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--status-ready-border)] bg-[var(--status-ready-bg)] px-3 py-1 text-xs font-semibold text-[var(--status-ready-ink)] tabular-nums">
+              Ready: {counts.readyCount}
+            </span>
           </div>
         </section>
 
@@ -193,7 +212,7 @@ export function BaristaDashboard({
         {actionError && (
           <div
             role="alert"
-            className="flex items-center justify-between gap-3 rounded-2xl border border-[#F0C8C1] bg-[#FDF1EE] px-4 py-3 text-sm font-medium text-[#A23B2A]"
+            className="animate-soft-enter flex items-center justify-between gap-3 rounded-2xl border border-[#F0C8C1] bg-[#FDF1EE] px-4 py-3 text-sm font-medium text-[#A23B2A]"
           >
             <span>{actionError}</span>
             <button
@@ -207,41 +226,29 @@ export function BaristaDashboard({
         )}
 
         {lastPushPrepNotice && (
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-[#B6E0C9] bg-[#EAF6EF] px-4 py-3 text-xs font-medium text-[#1A6A43]">
+          <div className="animate-soft-enter flex items-center justify-between gap-3 rounded-2xl border border-[var(--status-ready-border)] bg-[var(--status-ready-bg)] px-4 py-3 text-xs font-semibold text-[var(--status-ready-ink)]">
             <span>{lastPushPrepNotice}</span>
             <button
               type="button"
               onClick={() => setLastPushPrepNotice(null)}
-              className="cursor-pointer font-semibold underline"
+              className="cursor-pointer underline"
             >
               Hide
             </button>
           </div>
         )}
 
-        {/* Active Orders */}
+        {/* Active Prep Queue (New & Preparing first) */}
         <section className="flex flex-col gap-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-lg font-semibold tracking-tight text-espresso">
-                Active Orders
-              </h1>
-              <p className="text-sm text-charcoal">
-                Oldest orders appear first. Updates sync instantly to the
-                customer&apos;s phone.
-              </p>
-            </div>
-          </div>
-
-          {activeQueue.length === 0 ? (
+          {prepQueue.length === 0 ? (
             <StatePanel
               kind="empty"
-              title="All caught up at the espresso bar"
-              description="New orders submitted from the Cashier station will appear here automatically."
+              title="No drinks currently waiting to be brewed"
+              description="New orders sent from the Cashier terminal will stream in here automatically."
             />
           ) : (
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {activeQueue.map((order) => {
+              {prepQueue.map((order) => {
                 const isUpdating = pendingOrderId === order.id;
 
                 return (
@@ -249,31 +256,29 @@ export function BaristaDashboard({
                     key={order.id}
                     elevated
                     className={cn(
-                      "flex flex-col justify-between transition-all",
-                      order.status === "ready" && "border-[#B6E0C9] bg-[#FAFEFC]",
+                      "flex min-w-0 flex-col justify-between overflow-hidden transition-all duration-150",
+                      CARD_ACCENT_STYLES[order.status],
                     )}
                   >
-                    <CardHeader className="pb-4">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <CardTitle className="font-mono text-2xl font-bold tabular-nums">
-                            {formatOrderNumber(order.orderNumber)}
-                          </CardTitle>
-                          <CardDescription className="mt-0.5 font-mono text-xs">
-                            Placed {formatTimeShort(order.createdAt)} ·{" "}
-                            {formatElapsedTime(order.createdAt)}
-                          </CardDescription>
-                        </div>
-                        <StatusBadge status={order.status} />
+                    <CardHeader className="flex-row items-start justify-between gap-2 pb-3.5">
+                      <div>
+                        <CardTitle className="font-mono text-2xl font-bold tabular-nums">
+                          {formatOrderNumber(order.orderNumber)}
+                        </CardTitle>
+                        <CardDescription className="mt-0.5 font-mono text-xs">
+                          {formatTimeShort(order.createdAt)} ·{" "}
+                          {formatElapsedTime(order.createdAt)}
+                        </CardDescription>
                       </div>
+                      <StatusBadge status={order.status} size="sm" />
                     </CardHeader>
 
                     <CardContent className="flex flex-1 flex-col justify-between gap-5 pt-4">
-                      <OrderItemsList items={order.items} />
+                      <OrderItemsList items={order.items} variant="clean" />
 
-                      <div className="flex flex-col gap-2 pt-1">
+                      <div className="mt-auto flex flex-col gap-2 pt-1">
                         {order.status === "new" && (
-                          <div className="grid grid-cols-2 gap-2">
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                             <Button
                               variant="caramel"
                               size="md"
@@ -284,7 +289,7 @@ export function BaristaDashboard({
                               }
                             >
                               <Flame className="h-4 w-4" aria-hidden="true" />
-                              Preparing
+                              Start Preparing
                             </Button>
                             <Button
                               variant="ready"
@@ -316,25 +321,6 @@ export function BaristaDashboard({
                             Mark as Ready
                           </Button>
                         )}
-
-                        {order.status === "ready" && (
-                          <Button
-                            variant="secondary"
-                            size="md"
-                            loading={isUpdating}
-                            disabled={pendingOrderId !== null}
-                            onClick={() =>
-                              void handleStatusChange(order.id, "completed")
-                            }
-                            className="w-full"
-                          >
-                            <CheckCircle2
-                              className="h-4 w-4 text-[#1A6A43]"
-                              aria-hidden="true"
-                            />
-                            Complete / Picked Up
-                          </Button>
-                        )}
                       </div>
                     </CardContent>
                   </Card>
@@ -344,49 +330,121 @@ export function BaristaDashboard({
           )}
         </section>
 
-        {/* Completed Orders */}
-        <section className="flex flex-col gap-4 pt-2">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-base font-semibold tracking-tight text-espresso">
-                Completed Orders
+        {/* Ready for Counter Pickup */}
+        {readyQueue.length > 0 && (
+          <section className="flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold tracking-tight text-espresso">
+                Ready for Counter Pickup
               </h2>
-              <p className="text-xs text-charcoal">
-                Orders already handed off to the customer.
-              </p>
+              <span className="font-mono text-xs font-semibold text-[#17663F] tabular-nums">
+                {readyQueue.length} waiting
+              </span>
             </div>
-            <span className="font-mono text-xs text-muted">
-              {completedOrders.length}
-            </span>
-          </div>
 
-          {completedOrders.length === 0 ? (
-            <Card>
-              <CardContent className="flex items-center gap-3 py-6 text-sm text-muted">
-                <Coffee className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Completed orders will appear here after pickup.</span>
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {completedOrders.map((order) => (
-                <Card key={order.id} className="bg-[#FAF7F2]">
-                  <CardContent className="flex flex-col gap-3 p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-base font-bold text-espresso tabular-nums">
-                        {formatOrderNumber(order.orderNumber)}
-                      </span>
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {readyQueue.map((order) => {
+                const isUpdating = pendingOrderId === order.id;
+
+                return (
+                  <Card
+                    key={order.id}
+                    className={cn(
+                      "flex min-w-0 flex-col justify-between overflow-hidden transition-all duration-150",
+                      CARD_ACCENT_STYLES.ready,
+                    )}
+                  >
+                    <CardHeader className="flex-row items-start justify-between gap-2 pb-3.5">
+                      <div>
+                        <CardTitle className="font-mono text-2xl font-bold tabular-nums">
+                          {formatOrderNumber(order.orderNumber)}
+                        </CardTitle>
+                        <CardDescription className="mt-0.5 font-mono text-xs">
+                          Ready {formatElapsedTime(order.updatedAt)}
+                        </CardDescription>
+                      </div>
                       <StatusBadge status={order.status} size="sm" />
-                    </div>
-                    <OrderItemsList items={order.items} compact />
-                    <p className="font-mono text-[11px] text-muted">
-                      Completed at {formatTimeShort(order.updatedAt)}
-                    </p>
-                  </CardContent>
-                </Card>
-              ))}
+                    </CardHeader>
+
+                    <CardContent className="flex flex-1 flex-col justify-between gap-4 pt-4">
+                      <OrderItemsList items={order.items} variant="clean" compact />
+
+                      <Button
+                        variant="secondary"
+                        size="md"
+                        loading={isUpdating}
+                        disabled={pendingOrderId !== null}
+                        onClick={() =>
+                          void handleStatusChange(order.id, "completed")
+                        }
+                        className="mt-auto w-full"
+                      >
+                        <CheckCircle2
+                          className="h-4 w-4 text-[#17663F]"
+                          aria-hidden="true"
+                        />
+                        Complete Pickup
+                      </Button>
+                    </CardContent>
+                  </Card>
+                );
+              })}
             </div>
-          )}
+          </section>
+        )}
+
+        {/* Completed Orders Ledger */}
+        <section className="pt-1">
+          <Card>
+            <CardHeader className="flex-row items-center justify-between gap-2">
+              <div>
+                <CardTitle>Completed Orders</CardTitle>
+                <CardDescription className="text-xs">
+                  Orders handed off to customers.
+                </CardDescription>
+              </div>
+              <span className="rounded-full bg-subtle px-2.5 py-1 font-mono text-xs font-semibold text-charcoal tabular-nums">
+                {completedOrders.length}
+              </span>
+            </CardHeader>
+
+            {completedOrders.length === 0 ? (
+              <CardContent className="flex items-center gap-3 py-5 text-sm text-muted">
+                <Coffee className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Picked-up orders will appear here.</span>
+              </CardContent>
+            ) : (
+              <ul className="divide-y divide-border-subtle">
+                {completedOrders.map((order) => {
+                  const itemsSummary = order.items
+                    .map((it) => `${it.quantity}× ${it.name}`)
+                    .join(" · ");
+
+                  return (
+                    <li
+                      key={order.id}
+                      className="flex flex-col gap-2 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6"
+                    >
+                      <div className="flex min-w-0 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-4">
+                        <span className="font-mono text-sm font-bold text-espresso tabular-nums">
+                          {formatOrderNumber(order.orderNumber)}
+                        </span>
+                        <p className="truncate text-sm text-charcoal">
+                          {itemsSummary}
+                        </p>
+                      </div>
+                      <div className="flex items-center justify-between gap-3 sm:justify-end">
+                        <span className="font-mono text-xs text-muted">
+                          {formatTimeShort(order.updatedAt)}
+                        </span>
+                        <StatusBadge status={order.status} size="sm" />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </Card>
         </section>
       </main>
     </div>

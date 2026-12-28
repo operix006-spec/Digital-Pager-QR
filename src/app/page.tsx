@@ -1,15 +1,7 @@
 import Link from "next/link";
-import {
-  ArrowUpRight,
-  Bell,
-  Coffee,
-  Monitor,
-  QrCode,
-  Receipt,
-  Smartphone,
-} from "lucide-react";
-import { StationHeader } from "@/components/layout/StationHeader";
+import { ArrowUpRight, Coffee, QrCode, Receipt, Smartphone } from "lucide-react";
 import { ResumeOrderBanner } from "@/components/customer/ResumeOrderBanner";
+import { StationHeader } from "@/components/layout/StationHeader";
 import { BrandMark } from "@/components/ui/BrandMark";
 import {
   Card,
@@ -18,11 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/Card";
-import { OrderItemsList } from "@/components/ui/OrderItemsList";
-import { OrderProgressTracker } from "@/components/ui/OrderProgressTracker";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { SAMPLE_DEMO_ORDER, STATION_LINKS } from "@/lib/constants";
-import { formatOrderNumber } from "@/lib/utils";
+import { STATION_LINKS } from "@/lib/constants";
 
 const STATION_ICONS = {
   "/cashier": Receipt,
@@ -35,170 +23,108 @@ export default function HomePage() {
     <div className="min-h-screen flex flex-col">
       <StationHeader
         rightSlot={
-          <span className="inline-flex items-center gap-2 rounded-full border border-[#B6E0C9] bg-[#EAF6EF] px-3 py-1.5 text-xs font-semibold text-[#1A6A43]">
-            <span className="h-2 w-2 rounded-full bg-[#1E8753] animate-pulse" />
-            Live Multi-Device Demo
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--status-ready-border)] bg-[var(--status-ready-bg)] px-3 py-1 text-xs font-semibold text-[var(--status-ready-ink)]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#17663F] animate-pulse" />
+            Counter System Ready
           </span>
         }
       />
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-10 px-4 py-10 sm:px-6 lg:py-12">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-8 px-4 py-8 sm:px-6 lg:py-10">
         <ResumeOrderBanner />
-        <section className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-center">
-          <div className="flex flex-col gap-5">
-            <div className="inline-flex w-fit items-center gap-2 rounded-full border border-border-warm bg-surface px-3.5 py-1.5 text-xs font-semibold text-charcoal">
-              <Monitor className="h-3.5 w-3.5 text-caramel" aria-hidden="true" />
-              <span>Digital Counter Pager · Proof of Concept</span>
-            </div>
 
-            <h1 className="max-w-xl text-3xl font-bold tracking-tight text-espresso sm:text-4xl lg:text-[42px] lg:leading-[1.12]">
-              No plastic buzzers. Just scan, roam, and sip when ready.
+        <section className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div className="max-w-xl">
+            <p className="text-xs font-semibold tracking-[0.12em] text-caramel uppercase">
+              Digital Counter Pager
+            </p>
+            <h1 className="mt-2 text-2xl font-bold tracking-tight text-espresso sm:text-3xl">
+              Seamless QR order tracking from counter to pickup.
             </h1>
-
-            <p className="max-w-xl text-base leading-relaxed text-charcoal">
-              Cafe Pager turns every counter order into a unique, single-purpose QR
-              status tracker across your cashier terminal, customer display screen,
-              barista queue, and guest phone.
+            <p className="mt-2 text-sm leading-relaxed text-charcoal sm:text-base">
+              Open each station on its dedicated screen to demonstrate live
+              multi-device synchronization.
             </p>
+          </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href="/cashier"
+              className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#211915] px-5 text-sm font-semibold text-[#FAF7F2] transition-colors hover:bg-[#352923]"
+            >
+              Open Cashier
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <Link
+              href="/display"
+              className="inline-flex h-11 items-center gap-2 rounded-xl border border-border-warm bg-surface px-5 text-sm font-semibold text-espresso transition-colors hover:bg-subtle"
+            >
+              Open Display
+            </Link>
+          </div>
+        </section>
+
+        <section className="grid gap-4 md:grid-cols-3">
+          {STATION_LINKS.map((station) => {
+            const Icon = STATION_ICONS[station.href];
+            return (
               <Link
-                href="/cashier"
-                className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#221B17] px-5 text-sm font-semibold text-[#FAF7F2] transition-colors hover:bg-[#362B25]"
+                key={station.href}
+                href={station.href}
+                className="group block focus:outline-none"
               >
-                Open Cashier Console
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                <Card className="h-full transition-all duration-150 group-hover:-translate-y-0.5 group-hover:border-[#D6C7B5] group-focus-visible:ring-2 group-focus-visible:ring-[#211915]/25">
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-subtle text-caramel">
+                        <Icon className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-subtle px-2.5 py-1 font-mono text-[11px] font-medium text-charcoal">
+                        {station.href}
+                        <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                      </span>
+                    </div>
+                    <CardTitle className="mt-3">{station.label}</CardTitle>
+                    <CardDescription className="text-xs font-medium text-caramel">
+                      {station.role}
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-sm leading-relaxed text-charcoal">
+                      {station.description}
+                    </p>
+                  </CardContent>
+                </Card>
               </Link>
-              <Link
-                href="/display"
-                className="inline-flex h-11 items-center gap-2 rounded-xl border border-border-warm bg-surface px-5 text-sm font-semibold text-espresso transition-colors hover:bg-subtle"
-              >
-                Launch Customer Display
-              </Link>
+            );
+          })}
+        </section>
+
+        <section className="rounded-2xl border border-border-warm bg-surface p-5 shadow-card sm:p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-subtle text-espresso">
+                <Smartphone className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div>
+                <h2 className="text-sm font-semibold text-espresso">
+                  Live 4-Device Demo Flow
+                </h2>
+                <p className="mt-0.5 text-sm text-charcoal">
+                  1. Create an order in Cashier → 2. Scan the QR on Customer
+                  Display → 3. Mark as Ready in Barista to trigger instant phone
+                  updates and OneSignal push alerts.
+                </p>
+              </div>
             </div>
           </div>
-
-          <Card elevated className="overflow-hidden">
-            <CardHeader className="bg-[#FCF9F4]">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <p className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
-                    Sample Customer Experience
-                  </p>
-                  <CardTitle className="mt-1 font-mono text-2xl font-bold tabular-nums">
-                    Order {formatOrderNumber(SAMPLE_DEMO_ORDER.orderNumber)}
-                  </CardTitle>
-                </div>
-                <StatusBadge status="preparing" />
-              </div>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-5">
-              <OrderProgressTracker status="preparing" />
-
-              <div className="rounded-xl border border-[#F1EAE0] bg-[#FAF7F2] px-4 py-3">
-                <p className="text-sm font-semibold text-espresso">
-                  Your order is being prepared.
-                </p>
-                <p className="mt-0.5 text-xs text-charcoal">
-                  Live updates appear automatically — no app install required.
-                </p>
-              </div>
-
-              <OrderItemsList items={SAMPLE_DEMO_ORDER.items} compact />
-
-              <div className="flex items-center justify-between rounded-xl border border-dashed border-border-warm px-4 py-3 text-xs text-charcoal">
-                <span className="inline-flex items-center gap-2 font-medium text-espresso">
-                  <Bell className="h-4 w-4 text-caramel" aria-hidden="true" />
-                  Notify Me When Ready
-                </span>
-                <span className="font-mono text-[11px] text-muted">
-                  OneSignal Web Push
-                </span>
-              </div>
-            </CardContent>
-          </Card>
-        </section>
-
-        <section className="flex flex-col gap-4">
-          <div>
-            <h2 className="text-lg font-semibold tracking-tight text-espresso">
-              Counter Stations
-            </h2>
-            <p className="text-sm text-charcoal">
-              Open each interface on its dedicated device during client
-              demonstrations.
-            </p>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-3">
-            {STATION_LINKS.map((station) => {
-              const Icon = STATION_ICONS[station.href];
-              return (
-                <Link key={station.href} href={station.href} className="group block">
-                  <Card className="h-full transition-all duration-150 group-hover:-translate-y-0.5 group-hover:border-[#D7C9B8]">
-                    <CardHeader>
-                      <div className="flex items-center justify-between">
-                        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-subtle text-caramel">
-                          <Icon className="h-5 w-5" aria-hidden="true" />
-                        </span>
-                        <span className="inline-flex items-center gap-1 rounded-full bg-subtle px-2.5 py-1 font-mono text-[11px] font-medium text-charcoal">
-                          {station.href}
-                          <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-                        </span>
-                      </div>
-                      <CardTitle className="mt-3">{station.label}</CardTitle>
-                      <CardDescription className="text-xs font-medium text-caramel">
-                        {station.role}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <p className="text-sm leading-relaxed text-charcoal">
-                        {station.description}
-                      </p>
-                    </CardContent>
-                  </Card>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-
-        <section>
-          <Card>
-            <CardContent className="flex flex-col gap-4 py-5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-subtle text-espresso">
-                  <Smartphone className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <div>
-                  <h3 className="text-sm font-semibold text-espresso">
-                    Customer Mobile Tracker (/order/[token])
-                  </h3>
-                  <p className="mt-0.5 text-sm text-charcoal">
-                    Create an order on the Cashier console to automatically
-                    generate a unique, scannable QR code on the Customer Display.
-                  </p>
-                </div>
-              </div>
-              <Link
-                href="/cashier"
-                className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-border-warm bg-surface px-4 text-xs font-semibold text-espresso transition-colors hover:bg-subtle"
-              >
-                Create Demo Order
-                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            </CardContent>
-          </Card>
         </section>
       </main>
 
-      <footer className="border-t border-border-warm bg-canvas py-6">
+      <footer className="border-t border-border-warm bg-canvas py-5">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-3 px-4 text-xs text-muted sm:flex-row sm:items-center sm:px-6">
           <BrandMark compact />
-          <p>
-            Cafe Pager POC · Built with Next.js App Router, TypeScript, Tailwind
-            CSS &amp; Supabase
-          </p>
+          <p>Cafe Pager · Real-time QR Counter Notification System</p>
         </div>
       </footer>
     </div>

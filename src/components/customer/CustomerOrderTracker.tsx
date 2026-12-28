@@ -13,14 +13,13 @@ import {
   CheckCircle2,
   Info,
   Share,
-  ShieldCheck,
   Smartphone,
   Volume2,
   VolumeX,
 } from "lucide-react";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { Button } from "@/components/ui/Button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { Card, CardContent } from "@/components/ui/Card";
 import { OrderItemsList } from "@/components/ui/OrderItemsList";
 import { OrderProgressTracker } from "@/components/ui/OrderProgressTracker";
 import { RealtimeBadge } from "@/components/ui/RealtimeBadge";
@@ -87,7 +86,7 @@ function playReadyChime(audioCtx: AudioContext | null) {
       void audioCtx.resume();
     }
     const now = audioCtx.currentTime;
-    const notes = [880, 1174.66]; // Warm A5 -> D6 chime
+    const notes = [880, 1174.66];
     notes.forEach((freq, index) => {
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
@@ -102,7 +101,7 @@ function playReadyChime(audioCtx: AudioContext | null) {
       osc.stop(now + index * 0.16 + 0.48);
     });
   } catch {
-    // Ignore audio restrictions if browser blocked playback
+    // Ignore audio playback errors if browser blocks sound
   }
 }
 
@@ -131,7 +130,7 @@ export function CustomerOrderTracker({
     try {
       window.localStorage.setItem(LAST_ORDER_TOKEN_KEY, token);
     } catch {
-      // Ignore storage failures in private browsing modes
+      // Ignore storage errors in private browsing
     }
   }, [token]);
 
@@ -141,7 +140,7 @@ export function CustomerOrderTracker({
       if (cancelled || !result?.ok) return;
       setPushState({
         kind: "active",
-        message: "Push notifications are active for this order.",
+        message: "Notifications enabled for this order.",
       });
     });
     return () => {
@@ -221,7 +220,7 @@ export function CustomerOrderTracker({
     if (result.ok) {
       setPushState({
         kind: "active",
-        message: "Push notifications are active for this order.",
+        message: "Notifications enabled for this order.",
       });
     } else {
       setPushState({
@@ -254,14 +253,14 @@ export function CustomerOrderTracker({
   if (tokenErrorState === "expired") {
     return (
       <div className="min-h-screen flex flex-col bg-canvas">
-        <header className="mx-auto flex w-full max-w-md items-center justify-between px-5 pt-6">
+        <header className="mx-auto flex w-full max-w-md items-center justify-between px-5 pt-5">
           <BrandMark />
         </header>
         <main className="mx-auto flex w-full max-w-md flex-1 items-center px-5 py-8">
           <StatePanel
             kind="error"
-            title="This order link has expired"
-            description={`Order ${formatOrderNumber(order.orderNumber)} tracking link has expired. Please check with the pickup counter for assistance.`}
+            title="Order link expired"
+            description={`Order ${formatOrderNumber(order.orderNumber)} tracking link has expired. Please check with the barista at the pickup counter.`}
           />
         </main>
       </div>
@@ -271,14 +270,14 @@ export function CustomerOrderTracker({
   if (tokenErrorState === "invalid") {
     return (
       <div className="min-h-screen flex flex-col bg-canvas">
-        <header className="mx-auto flex w-full max-w-md items-center justify-between px-5 pt-6">
+        <header className="mx-auto flex w-full max-w-md items-center justify-between px-5 pt-5">
           <BrandMark />
         </header>
         <main className="mx-auto flex w-full max-w-md flex-1 items-center px-5 py-8">
           <StatePanel
             kind="error"
             title="Order link not found"
-            description="We could not verify this QR code. Please scan the code on the counter display again."
+            description="We could not verify this QR code. Please scan the active code on the counter display."
           />
         </main>
       </div>
@@ -292,14 +291,14 @@ export function CustomerOrderTracker({
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas">
-      <header className="mx-auto flex w-full max-w-md items-center justify-between gap-3 px-5 pt-6">
+      <header className="mx-auto flex w-full max-w-md items-center justify-between gap-3 px-4 pt-5 sm:px-5">
         <BrandMark />
-        <RealtimeBadge status={connectionStatus} liveLabel="Live Tracking" />
+        <RealtimeBadge status={connectionStatus} liveLabel="Live" />
       </header>
 
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-5 py-6">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-4 px-4 py-5 sm:px-5 sm:py-6">
         {syncWarning && (
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-[#F2D8B1] bg-[#FDF4E6] px-3.5 py-2.5 text-xs font-medium text-[#9E5A14]">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--status-new-border)] bg-[var(--status-new-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--status-new-ink)]">
             <span>{syncWarning}</span>
             <button
               type="button"
@@ -314,121 +313,121 @@ export function CustomerOrderTracker({
         <Card
           elevated
           className={cn(
-            "overflow-hidden transition-colors duration-300",
-            isReady && "border-[#8AC9A6]",
+            "overflow-hidden rounded-3xl transition-all duration-300",
+            isReady &&
+              "border-[var(--status-ready-border)] bg-gradient-to-b from-[#EBF7F0] via-white to-white",
           )}
         >
-          <CardHeader
-            className={cn(
-              "transition-colors duration-300",
-              isReady ? "bg-[#EAF6EF]" : "bg-[#FCF9F4]",
-            )}
-          >
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="text-[11px] font-semibold tracking-[0.08em] text-muted uppercase">
-                  Your Order
-                </p>
-                <CardTitle className="mt-1 font-mono text-4xl font-bold tabular-nums">
-                  {formatOrderNumber(order.orderNumber)}
-                </CardTitle>
-              </div>
-              <StatusBadge status={order.status} />
-            </div>
-          </CardHeader>
-
-          <CardContent className="flex flex-col gap-6">
-            <OrderProgressTracker status={order.status} />
-
-            <div
-              className={cn(
-                "rounded-2xl border p-4 transition-colors duration-300",
-                isReady
-                  ? "border-[#B6E0C9] bg-[#EAF6EF]"
-                  : "border-[#F1EAE0] bg-[#FAF7F2]",
-              )}
-            >
-              <div className="flex items-start gap-3">
-                {isReady && (
-                  <CheckCircle2
-                    className="mt-0.5 h-5 w-5 shrink-0 text-[#1A6A43]"
+          <CardContent className="flex flex-col gap-6 p-5 sm:p-6">
+            {/* Top Status & Order Number */}
+            {isReady ? (
+              <div className="animate-soft-enter flex flex-col items-center pt-2 text-center">
+                <div className="relative mb-4 flex h-16 w-16 items-center justify-center">
+                  <span
+                    className="animate-ready-halo absolute inset-0 rounded-full bg-[#17663F]/25"
                     aria-hidden="true"
                   />
-                )}
-                <div>
-                  <p
-                    className={cn(
-                      "text-base font-semibold",
-                      isReady ? "text-[#145536]" : "text-espresso",
-                    )}
-                  >
+                  <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-[#17663F] text-white shadow-sm">
+                    <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
+                  </span>
+                </div>
+
+                <span className="rounded-full border border-[var(--status-ready-border)] bg-white px-3 py-1 font-mono text-xs font-semibold text-[var(--status-ready-ink)] tabular-nums">
+                  Order {formatOrderNumber(order.orderNumber)}
+                </span>
+
+                <h1 className="mt-3 text-2xl font-bold tracking-tight text-[#125332] sm:text-3xl">
+                  {meta.customerHeadline}
+                </h1>
+                <p className="mt-1.5 text-sm font-medium text-[#1D6B44] sm:text-base">
+                  {meta.customerSubtext}
+                </p>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-[11px] font-semibold tracking-[0.1em] text-muted uppercase">
+                      Order Number
+                    </p>
+                    <h1 className="mt-1 font-mono text-4xl font-bold tracking-tight text-espresso tabular-nums sm:text-5xl">
+                      {formatOrderNumber(order.orderNumber)}
+                    </h1>
+                  </div>
+                  <StatusBadge status={order.status} />
+                </div>
+
+                <div className="rounded-2xl bg-surface-tinted px-4 py-3.5">
+                  <p className="text-base font-semibold text-espresso">
                     {meta.customerHeadline}
                   </p>
-                  <p
-                    className={cn(
-                      "mt-1 text-sm leading-relaxed",
-                      isReady ? "text-[#1D6B44]" : "text-charcoal",
-                    )}
-                  >
+                  <p className="mt-0.5 text-sm text-charcoal">
                     {meta.customerSubtext}
                   </p>
                 </div>
               </div>
-            </div>
+            )}
 
+            {/* Progress Bar */}
+            <OrderProgressTracker status={order.status} />
+
+            {/* Order Items */}
             <div className="flex flex-col gap-2">
-              <h2 className="text-xs font-semibold tracking-wider text-muted uppercase">
-                Order Summary
-              </h2>
-              <OrderItemsList items={order.items} />
+              <p className="text-[11px] font-semibold tracking-[0.1em] text-muted uppercase">
+                Your Items
+              </p>
+              <OrderItemsList items={order.items} variant="clean" compact />
             </div>
 
+            {/* Notification Activation */}
             {!isReady && !isCompleted && (
-              <div className="flex flex-col gap-3 pt-1">
+              <div className="flex flex-col gap-3 border-t border-border-subtle pt-4">
                 {deviceContext.requiresIosHomeScreen ? (
-                  <div className="flex flex-col gap-3 rounded-2xl border border-[#E8D7C5] bg-[#FDF8F2] p-4">
-                    <div className="flex items-start gap-2.5">
-                      <Smartphone
-                        className="mt-0.5 h-4 w-4 shrink-0 text-caramel"
-                        aria-hidden="true"
-                      />
-                      <div className="text-xs leading-relaxed text-charcoal">
-                        <p className="font-semibold text-espresso">
-                          Live screen updates are active right here
-                        </p>
-                        <p className="mt-1">
-                          Keep this Safari page open with zero setup. Want
-                          iPhone lock-screen alerts? Tap{" "}
-                          <span className="inline-flex items-center gap-0.5 font-semibold text-espresso">
-                            Share <Share className="h-3 w-3" aria-hidden="true" />
-                          </span>{" "}
-                          → <strong>Add to Home Screen</strong>, then open Cafe
-                          Pager.
-                        </p>
-                      </div>
+                  <div className="flex items-start gap-3 rounded-2xl bg-[#FDF8F2] p-4">
+                    <Smartphone
+                      className="mt-0.5 h-4 w-4 shrink-0 text-caramel"
+                      aria-hidden="true"
+                    />
+                    <div className="text-xs leading-relaxed text-charcoal">
+                      <p className="font-semibold text-espresso">
+                        Live status is active on this page
+                      </p>
+                      <p className="mt-1">
+                        For iPhone lock-screen alerts, tap{" "}
+                        <span className="inline-flex items-center gap-0.5 font-semibold text-espresso">
+                          Share <Share className="h-3 w-3" aria-hidden="true" />
+                        </span>{" "}
+                        then <strong>Add to Home Screen</strong>.
+                      </p>
                     </div>
                   </div>
                 ) : pushState.kind === "active" ? (
-                  <div className="flex items-center gap-3 rounded-2xl border border-[#B6E0C9] bg-[#EAF6EF] px-4 py-3.5 text-sm font-semibold text-[#1A6A43]">
+                  <div className="animate-soft-enter flex items-center gap-3 rounded-2xl border border-[var(--status-ready-border)] bg-[var(--status-ready-bg)] px-4 py-3.5 text-sm font-semibold text-[var(--status-ready-ink)]">
                     <BellRing className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{pushState.message}</span>
                   </div>
                 ) : (
-                  <Button
-                    variant="primary"
-                    size="lg"
-                    loading={pushState.kind === "activating"}
-                    disabled={!oneSignalEnabled}
-                    onClick={() => void handleEnablePush()}
-                    className="w-full"
-                  >
-                    <Bell className="h-4 w-4" aria-hidden="true" />
-                    Notify Me When Ready
-                  </Button>
+                  <div className="flex flex-col gap-2">
+                    <Button
+                      variant="primary"
+                      size="lg"
+                      loading={pushState.kind === "activating"}
+                      disabled={!oneSignalEnabled}
+                      onClick={() => void handleEnablePush()}
+                      className="w-full"
+                    >
+                      <Bell className="h-4 w-4" aria-hidden="true" />
+                      Notify Me When Ready
+                    </Button>
+                    <p className="text-center text-[11px] text-muted">
+                      Get an instant alert on your phone when your order is
+                      ready.
+                    </p>
+                  </div>
                 )}
 
                 {pushState.kind === "notice" && (
-                  <div className="flex items-start gap-2.5 rounded-xl border border-[#E8D7C5] bg-[#FDF8F2] p-3 text-xs leading-relaxed text-charcoal">
+                  <div className="flex items-start gap-2.5 rounded-xl bg-[#FDF8F2] p-3 text-xs leading-relaxed text-charcoal">
                     <Info
                       className="mt-0.5 h-4 w-4 shrink-0 text-caramel"
                       aria-hidden="true"
@@ -441,35 +440,29 @@ export function CustomerOrderTracker({
                   type="button"
                   onClick={handleToggleChime}
                   className={cn(
-                    "inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-colors",
+                    "inline-flex cursor-pointer items-center justify-center gap-1.5 self-center rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
                     chimeEnabled
-                      ? "border-[#C98556] bg-[#FDF8F2] text-caramel"
-                      : "border-border-warm bg-surface text-charcoal hover:bg-subtle",
+                      ? "bg-[#FDF8F2] text-caramel"
+                      : "text-muted hover:bg-subtle hover:text-espresso",
                   )}
                 >
                   {chimeEnabled ? (
                     <>
                       <Volume2 className="h-3.5 w-3.5" aria-hidden="true" />
-                      On-screen ready chime enabled
+                      On-screen ready chime on
                     </>
                   ) : (
                     <>
                       <VolumeX className="h-3.5 w-3.5" aria-hidden="true" />
-                      Play chime on this screen when ready (optional)
+                      Enable on-screen sound chime
                     </>
                   )}
                 </button>
               </div>
             )}
 
-            <p className="flex items-center justify-center gap-1.5 border-t border-[#F1EAE0] pt-4 text-center text-xs text-muted">
-              <ShieldCheck
-                className="h-3.5 w-3.5 shrink-0 text-caramel"
-                aria-hidden="true"
-              />
-              <span>
-                Read-only order pass · Updated {formatTimeShort(order.updatedAt)}
-              </span>
+            <p className="text-center text-[11px] text-muted">
+              Updated {formatTimeShort(order.updatedAt)} · Cafe Pager
             </p>
           </CardContent>
         </Card>

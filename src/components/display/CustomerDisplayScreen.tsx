@@ -4,7 +4,6 @@ import { useCallback, useState } from "react";
 import { Coffee, RefreshCw } from "lucide-react";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { Button } from "@/components/ui/Button";
-import { Card, CardContent } from "@/components/ui/Card";
 import { QrCodeCanvas } from "@/components/ui/QrCodeCanvas";
 import { RealtimeBadge } from "@/components/ui/RealtimeBadge";
 import { StatePanel } from "@/components/ui/StatePanel";
@@ -23,6 +22,19 @@ import type { StationOrderView } from "@/types/order";
 interface CustomerDisplayScreenProps {
   initialOrder: StationOrderView | null;
   initialError?: string | null;
+}
+
+function getDisplaySupportCopy(status: StationOrderView["status"]): string {
+  switch (status) {
+    case "new":
+      return "Follow your order live from your phone.";
+    case "preparing":
+      return "Your order is almost ready.";
+    case "ready":
+      return "Your order is ready! Please collect it from the counter.";
+    case "completed":
+      return "Thank you for visiting.";
+  }
 }
 
 export function CustomerDisplayScreen({
@@ -82,13 +94,10 @@ export function CustomerDisplayScreen({
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas">
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-6 pt-6">
+      <header className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-5 pt-5 sm:px-8 sm:pt-6">
         <BrandMark />
-        <div className="flex items-center gap-2.5">
-          <span className="hidden rounded-full border border-border-warm bg-surface px-3 py-1 font-mono text-xs font-medium text-charcoal sm:inline-flex">
-            Station 1
-          </span>
-          <RealtimeBadge status={connectionStatus} liveLabel="Auto-Sync Live" />
+        <div className="flex items-center gap-2">
+          <RealtimeBadge status={connectionStatus} liveLabel="Auto-Sync" />
           <Button
             variant="ghost"
             size="sm"
@@ -105,7 +114,7 @@ export function CustomerDisplayScreen({
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col items-center justify-center px-6 py-8">
+      <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-5 py-8 sm:px-8">
         {error ? (
           <StatePanel
             kind="error"
@@ -113,71 +122,58 @@ export function CustomerDisplayScreen({
             description={error}
             actionLabel="Reconnect"
             onAction={() => void refreshActiveOrder()}
-            className="max-w-lg"
+            className="max-w-md"
           />
         ) : activeOrder && qrTargetUrl ? (
-          <Card elevated className="w-full max-w-xl">
-            <CardContent className="flex flex-col items-center px-6 py-10 text-center sm:px-10 sm:py-12">
-              <div className="flex flex-wrap items-center justify-center gap-3">
-                <span className="rounded-full bg-subtle px-3.5 py-1 text-xs font-semibold tracking-wider text-charcoal uppercase">
-                  Order Number
-                </span>
-                <StatusBadge status={activeOrder.status} />
-              </div>
+          <div
+            key={activeOrder.id}
+            className="animate-soft-enter flex w-full max-w-xl flex-col items-center rounded-3xl border border-border-warm bg-surface px-6 py-9 text-center shadow-elevated sm:px-12 sm:py-12"
+          >
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-semibold tracking-[0.12em] text-muted uppercase">
+                Order
+              </span>
+              <StatusBadge status={activeOrder.status} />
+            </div>
 
-              <p className="mt-3 font-mono text-5xl font-bold tracking-tight text-espresso tabular-nums sm:text-6xl">
-                {formatOrderNumber(activeOrder.orderNumber)}
-              </p>
+            <p className="mt-2 font-mono text-6xl font-bold tracking-tight text-espresso tabular-nums sm:text-7xl">
+              {formatOrderNumber(activeOrder.orderNumber)}
+            </p>
 
-              <div className="my-7">
-                <QrCodeCanvas
-                  value={qrTargetUrl}
-                  size={268}
-                  label={`Scan QR to track Order ${activeOrder.orderNumber}`}
-                />
-              </div>
+            <div className="my-7 flex w-full justify-center sm:my-8">
+              <QrCodeCanvas
+                value={qrTargetUrl}
+                size={272}
+                label={`Scan QR to track Order ${activeOrder.orderNumber}`}
+              />
+            </div>
 
-              <h1 className="text-2xl font-bold tracking-tight text-espresso sm:text-3xl">
-                {DISPLAY_COPY.scanPrompt}
-              </h1>
+            <h1 className="text-2xl font-bold tracking-tight text-espresso sm:text-3xl">
+              {DISPLAY_COPY.scanPrompt}
+            </h1>
 
-              <p className="mt-2 max-w-md text-sm text-charcoal">
-                Point your phone camera at the code to receive live updates while
-                you relax away from the counter.
-              </p>
+            <p className="mt-2 text-base font-medium text-charcoal sm:text-lg">
+              {getDisplaySupportCopy(activeOrder.status)}
+            </p>
 
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-2">
-                {activeOrder.items.map((item, idx) => (
-                  <span
-                    key={`${item.name}-${idx}`}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-border-warm bg-[#FCFBF8] px-3.5 py-1.5 text-xs font-semibold text-espresso"
-                  >
-                    <span className="font-mono text-caramel tabular-nums">
-                      {item.quantity}×
-                    </span>
-                    <span>{item.name}</span>
-                  </span>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+            <p className="mt-5 border-t border-border-subtle pt-4 text-xs font-medium tracking-wide text-muted sm:text-sm">
+              {activeOrder.items
+                .map((item) => `${item.quantity}× ${item.name}`)
+                .join("  ·  ")}
+            </p>
+          </div>
         ) : (
-          <Card elevated className="w-full max-w-xl">
-            <CardContent className="flex flex-col items-center px-8 py-14 text-center">
-              <span className="mb-5 flex h-16 w-16 items-center justify-center rounded-3xl border border-border-warm bg-subtle text-caramel">
-                <Coffee className="h-8 w-8" aria-hidden="true" />
-              </span>
-              <span className="rounded-full bg-subtle px-3.5 py-1 font-mono text-xs font-semibold tracking-wider text-charcoal uppercase">
-                Counter Standby
-              </span>
-              <h1 className="mt-4 text-2xl font-bold tracking-tight text-espresso sm:text-3xl">
-                {DISPLAY_COPY.waitingHeadline}
-              </h1>
-              <p className="mt-2 max-w-md text-sm leading-relaxed text-charcoal">
-                {DISPLAY_COPY.waitingSubtext}
-              </p>
-            </CardContent>
-          </Card>
+          <div className="animate-soft-enter flex w-full max-w-lg flex-col items-center rounded-3xl border border-border-warm bg-surface px-8 py-14 text-center shadow-card">
+            <span className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-border-warm bg-subtle text-caramel">
+              <Coffee className="h-7 w-7" aria-hidden="true" />
+            </span>
+            <h1 className="text-2xl font-bold tracking-tight text-espresso sm:text-3xl">
+              {DISPLAY_COPY.waitingHeadline}
+            </h1>
+            <p className="mt-2.5 max-w-sm text-sm leading-relaxed text-charcoal">
+              {DISPLAY_COPY.waitingSubtext}
+            </p>
+          </div>
         )}
       </main>
     </div>

@@ -12,9 +12,9 @@ interface StationHeaderProps {
 export function StationHeader({ activeRoute, rightSlot }: StationHeaderProps) {
   return (
     <header className="sticky top-0 z-20 border-b border-border-warm bg-canvas/92 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3.5 sm:px-6">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-6">
+      <div className="mx-auto flex max-w-6xl flex-col gap-2.5 px-4 py-3 sm:px-6">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-5">
             <BrandMark />
             <nav
               aria-label="Counter stations"
@@ -29,7 +29,7 @@ export function StationHeader({ activeRoute, rightSlot }: StationHeaderProps) {
                     className={cn(
                       "rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors",
                       isActive
-                        ? "bg-[#221B17] text-[#FAF7F2]"
+                        ? "bg-[#211915] text-[#FAF7F2]"
                         : "text-charcoal hover:bg-subtle hover:text-espresso",
                     )}
                   >
@@ -40,7 +40,7 @@ export function StationHeader({ activeRoute, rightSlot }: StationHeaderProps) {
             </nav>
           </div>
 
-          <div className="flex items-center gap-2.5">{rightSlot}</div>
+          <div className="flex shrink-0 items-center gap-2">{rightSlot}</div>
         </div>
 
         <nav
@@ -56,7 +56,7 @@ export function StationHeader({ activeRoute, rightSlot }: StationHeaderProps) {
                 className={cn(
                   "shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors",
                   isActive
-                    ? "border-[#221B17] bg-[#221B17] text-[#FAF7F2]"
+                    ? "border-[#211915] bg-[#211915] text-[#FAF7F2]"
                     : "border-border-warm bg-surface text-charcoal hover:bg-subtle",
                 )}
               >

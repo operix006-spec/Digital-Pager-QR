@@ -4,9 +4,11 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Check,
+  CheckCircle2,
   Copy,
   ExternalLink,
   Minus,
+  Monitor,
   Plus,
   QrCode,
   RefreshCw,
@@ -22,7 +24,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/Card";
-import { OrderItemsList } from "@/components/ui/OrderItemsList";
 import { QrCodeCanvas } from "@/components/ui/QrCodeCanvas";
 import { RealtimeBadge } from "@/components/ui/RealtimeBadge";
 import { StatePanel } from "@/components/ui/StatePanel";
@@ -73,6 +74,9 @@ export function CashierConsole({
   const [draftItems, setDraftItems] = useState<OrderItem[]>([]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [createdBannerOrderNumber, setCreatedBannerOrderNumber] = useState<
+    number | null
+  >(null);
   const [highlightedOrderId, setHighlightedOrderId] = useState<string | null>(
     null,
   );
@@ -106,6 +110,7 @@ export function CashierConsole({
 
   const addItem = (itemName: string) => {
     setSubmitError(null);
+    setCreatedBannerOrderNumber(null);
     setDraftItems((prev) => {
       const existing = prev.find((entry) => entry.name === itemName);
       if (existing) {
@@ -134,6 +139,7 @@ export function CashierConsole({
 
   const loadSamplePreset = () => {
     setSubmitError(null);
+    setCreatedBannerOrderNumber(null);
     setDraftItems(SAMPLE_DEMO_ORDER.items.map((item) => ({ ...item })));
   };
 
@@ -167,6 +173,7 @@ export function CashierConsole({
         ...prev.filter((existing) => existing.id !== created.id),
       ]);
       setHighlightedOrderId(created.id);
+      setCreatedBannerOrderNumber(created.orderNumber);
       setDraftItems([]);
     } catch (err) {
       setSubmitError(
@@ -192,10 +199,9 @@ export function CashierConsole({
     }
   };
 
-  const issuedTrackUrl =
-    activeIssuedOrder?.token
-      ? buildOrderTrackUrl(activeIssuedOrder.token, browserOrigin)
-      : null;
+  const issuedTrackUrl = activeIssuedOrder?.token
+    ? buildOrderTrackUrl(activeIssuedOrder.token, browserOrigin)
+    : null;
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -203,7 +209,7 @@ export function CashierConsole({
         activeRoute="/cashier"
         rightSlot={
           <>
-            <RealtimeBadge status={connectionStatus} />
+            <RealtimeBadge status={connectionStatus} liveLabel="Live Sync" />
             <Button
               variant="secondary"
               size="sm"
@@ -221,25 +227,26 @@ export function CashierConsole({
         }
       />
 
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:py-8">
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-5 px-4 py-5 sm:px-6 lg:py-6">
         {syncError && (
           <StatePanel
             kind="error"
-            title="Unable to sync orders with Supabase"
+            title="Unable to sync orders"
             description={syncError}
             actionLabel="Retry Sync"
             onAction={() => void refresh()}
           />
         )}
 
-        <div className="grid gap-6 lg:grid-cols-[1.35fr_0.95fr] lg:items-start">
-          {/* Left: Menu Selection */}
-          <Card>
-            <CardHeader className="gap-4 sm:flex-row sm:items-center sm:justify-between">
+        {/* Primary POS Workspace */}
+        <div className="grid gap-5 lg:grid-cols-[1.25fr_1fr] lg:items-start">
+          {/* Left: Fast POS Menu Selection */}
+          <Card className="min-w-0">
+            <CardHeader className="flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <CardTitle>Counter Menu</CardTitle>
-                <CardDescription>
-                  Tap drinks to build a customer order and broadcast its QR code.
+                <CardDescription className="text-xs">
+                  Tap items to add to the order ticket.
                 </CardDescription>
               </div>
               <Button
@@ -248,16 +255,19 @@ export function CashierConsole({
                 onClick={loadSamplePreset}
                 className="w-fit shrink-0"
               >
-                <Sparkles className="h-3.5 w-3.5 text-caramel" aria-hidden="true" />
-                Load Demo Order
+                <Sparkles
+                  className="h-3.5 w-3.5 text-caramel"
+                  aria-hidden="true"
+                />
+                Demo Order (#1042)
               </Button>
             </CardHeader>
 
-            <CardContent className="flex flex-col gap-5">
+            <CardContent className="flex flex-col gap-4">
               <div
                 role="tablist"
                 aria-label="Menu categories"
-                className="flex flex-wrap gap-1.5"
+                className="flex items-center gap-1.5 overflow-x-auto pb-1"
               >
                 {MENU_CATEGORIES.map((category) => {
                   const isActive = selectedCategory === category;
@@ -269,10 +279,10 @@ export function CashierConsole({
                       aria-selected={isActive}
                       onClick={() => setSelectedCategory(category)}
                       className={cn(
-                        "cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors",
+                        "shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors",
                         isActive
-                          ? "border-[#221B17] bg-[#221B17] text-[#FAF7F2]"
-                          : "border-border-warm bg-[#FCFBF8] text-charcoal hover:bg-subtle hover:text-espresso",
+                          ? "border-[#211915] bg-[#211915] text-[#FAF7F2]"
+                          : "border-border-warm bg-surface-tinted text-charcoal hover:bg-subtle hover:text-espresso",
                       )}
                     >
                       {category}
@@ -281,18 +291,19 @@ export function CashierConsole({
                 })}
               </div>
 
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-2.5 sm:grid-cols-2">
                 {filteredMenu.map((item) => {
                   const qty = draftQuantities.get(item.name) ?? 0;
+                  const isSelected = qty > 0;
 
                   return (
                     <div
                       key={item.id}
                       className={cn(
-                        "flex flex-col justify-between rounded-2xl border p-4 transition-all",
-                        qty > 0
+                        "group relative flex flex-col justify-between rounded-xl border p-3.5 transition-all duration-150",
+                        isSelected
                           ? "border-[#C98556] bg-[#FDF8F2]"
-                          : "border-[#EFE7DC] bg-[#FCFBF8] hover:border-[#D7C9B8]",
+                          : "border-border-subtle bg-surface-tinted hover:border-[#D6C7B5] hover:bg-white",
                       )}
                     >
                       <button
@@ -304,57 +315,56 @@ export function CashierConsole({
                           <span className="text-[11px] font-semibold tracking-wider text-caramel uppercase">
                             {item.category}
                           </span>
-                          <span className="font-mono text-[11px] text-muted">
-                            ~{item.prepMinutes}m
-                          </span>
+                          {isSelected ? (
+                            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#B5622C] px-1.5 font-mono text-[11px] font-bold text-white tabular-nums">
+                              {qty}
+                            </span>
+                          ) : (
+                            <span className="font-mono text-[11px] text-muted">
+                              ~{item.prepMinutes}m
+                            </span>
+                          )}
                         </div>
-                        <h3 className="mt-1.5 text-sm font-semibold text-espresso">
+                        <h3 className="mt-1 text-sm font-semibold text-espresso">
                           {item.name}
                         </h3>
-                        <p className="mt-1 text-xs leading-relaxed text-charcoal">
+                        <p className="mt-0.5 line-clamp-1 text-xs text-charcoal">
                           {item.subtitle}
                         </p>
                       </button>
 
-                      <div className="mt-4 flex items-center justify-between border-t border-[#EFE7DC] pt-3">
-                        {qty > 0 ? (
-                          <div className="flex w-full items-center justify-between">
-                            <span className="text-xs font-semibold text-caramel">
-                              In ticket
-                            </span>
-                            <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => adjustQuantity(item.name, -1)}
-                                aria-label={`Decrease ${item.name}`}
-                                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-border-warm bg-surface text-espresso hover:bg-subtle"
-                              >
-                                <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-                              </button>
-                              <span className="min-w-6 text-center font-mono text-xs font-bold tabular-nums">
-                                {qty}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => adjustQuantity(item.name, 1)}
-                                aria-label={`Increase ${item.name}`}
-                                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-border-warm bg-surface text-espresso hover:bg-subtle"
-                              >
-                                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
+                      {isSelected ? (
+                        <div className="mt-3 flex items-center justify-end gap-1.5 border-t border-[#EFE3D4] pt-2.5">
                           <button
                             type="button"
-                            onClick={() => addItem(item.name)}
-                            className="inline-flex w-full cursor-pointer items-center justify-between text-xs font-semibold text-espresso hover:text-caramel"
+                            onClick={() => adjustQuantity(item.name, -1)}
+                            aria-label={`Decrease ${item.name}`}
+                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border-warm bg-surface text-espresso transition-colors hover:bg-subtle"
                           >
-                            <span>Add to order</span>
-                            <Plus className="h-4 w-4" aria-hidden="true" />
+                            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
-                        )}
-                      </div>
+                          <span className="min-w-6 text-center font-mono text-xs font-bold tabular-nums">
+                            {qty}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => adjustQuantity(item.name, 1)}
+                            aria-label={`Increase ${item.name}`}
+                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border-warm bg-surface text-espresso transition-colors hover:bg-subtle"
+                          >
+                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => addItem(item.name)}
+                          className="mt-3 flex w-full cursor-pointer items-center justify-between border-t border-border-subtle pt-2.5 text-xs font-semibold text-charcoal transition-colors group-hover:text-espresso"
+                        >
+                          <span>Add item</span>
+                          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
+                      )}
                     </div>
                   );
                 })}
@@ -362,23 +372,23 @@ export function CashierConsole({
             </CardContent>
           </Card>
 
-          {/* Right: Current Ticket + Issued Display QR */}
-          <div className="flex flex-col gap-6">
+          {/* Right: Order Ticket & Display QR Feedback */}
+          <div className="flex min-w-0 flex-col gap-5">
             <Card elevated>
               <CardHeader className="flex-row items-center justify-between">
                 <div>
-                  <CardTitle>Current Ticket</CardTitle>
-                  <CardDescription>
+                  <CardTitle>Order Ticket</CardTitle>
+                  <CardDescription className="text-xs">
                     {totalItemsCount === 0
-                      ? "Select items from the menu"
-                      : `${totalItemsCount} item${totalItemsCount === 1 ? "" : "s"} ready to send`}
+                      ? "Ready for next customer"
+                      : `${totalItemsCount} item${totalItemsCount === 1 ? "" : "s"} selected`}
                   </CardDescription>
                 </div>
                 {draftItems.length > 0 && (
                   <button
                     type="button"
                     onClick={() => setDraftItems([])}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-muted hover:bg-subtle hover:text-espresso"
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-subtle hover:text-espresso"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                     Clear
@@ -388,42 +398,41 @@ export function CashierConsole({
 
               <CardContent className="flex flex-col gap-4">
                 {draftItems.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-border-warm bg-[#FCFBF8] px-4 py-8 text-center">
+                  <div className="rounded-xl border border-dashed border-border-warm bg-surface-tinted px-4 py-7 text-center">
                     <p className="text-sm font-medium text-espresso">
-                      No drinks selected yet
+                      Ticket is empty
                     </p>
                     <p className="mt-1 text-xs text-muted">
-                      Tap menu cards or click Load Demo Order for Iced Latte +
-                      Spanish Latte.
+                      Select drinks on the left or click Demo Order (#1042).
                     </p>
                   </div>
                 ) : (
-                  <ul className="flex flex-col gap-2">
+                  <ul className="divide-y divide-border-subtle rounded-xl border border-border-subtle bg-surface-tinted">
                     {draftItems.map((item) => (
                       <li
                         key={item.name}
-                        className="flex items-center justify-between rounded-xl border border-[#F1EAE0] bg-[#FCFBF8] px-3.5 py-2.5"
+                        className="flex items-center justify-between gap-2 px-3.5 py-2.5"
                       >
                         <span className="text-sm font-medium text-espresso">
                           {item.name}
                         </span>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => adjustQuantity(item.name, -1)}
                             aria-label={`Decrease ${item.name}`}
-                            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-border-warm bg-surface text-espresso hover:bg-subtle"
+                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border-warm bg-surface text-espresso hover:bg-subtle"
                           >
                             <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
-                          <span className="min-w-5 text-center font-mono text-xs font-bold tabular-nums">
+                          <span className="min-w-6 text-center font-mono text-xs font-bold tabular-nums">
                             {item.quantity}
                           </span>
                           <button
                             type="button"
                             onClick={() => adjustQuantity(item.name, 1)}
                             aria-label={`Increase ${item.name}`}
-                            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg border border-border-warm bg-surface text-espresso hover:bg-subtle"
+                            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-border-warm bg-surface text-espresso hover:bg-subtle"
                           >
                             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
@@ -442,6 +451,19 @@ export function CashierConsole({
                   </div>
                 )}
 
+                {createdBannerOrderNumber !== null && (
+                  <div className="animate-soft-enter flex items-center gap-2 rounded-xl border border-[var(--status-ready-border)] bg-[var(--status-ready-bg)] px-3.5 py-2.5 text-xs font-semibold text-[var(--status-ready-ink)]">
+                    <CheckCircle2
+                      className="h-4 w-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                    <span>
+                      Order {formatOrderNumber(createdBannerOrderNumber)} is live
+                      on Customer Display.
+                    </span>
+                  </div>
+                )}
+
                 <Button
                   variant="primary"
                   size="lg"
@@ -451,81 +473,79 @@ export function CashierConsole({
                   className="w-full"
                 >
                   <QrCode className="h-4 w-4" aria-hidden="true" />
-                  Create Order &amp; Broadcast QR
+                  Create Order &amp; Display QR
                 </Button>
               </CardContent>
             </Card>
 
-            {/* Latest Issued QR Preview */}
+            {/* Issued QR / Customer Display Preview */}
             {activeIssuedOrder && (
               <Card>
-                <CardHeader className="bg-[#FCF9F4]">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <p className="text-[11px] font-semibold tracking-wider text-caramel uppercase">
-                        Active Customer Display QR
-                      </p>
-                      <CardTitle className="mt-0.5 font-mono text-xl font-bold tabular-nums">
-                        Order {formatOrderNumber(activeIssuedOrder.orderNumber)}
-                      </CardTitle>
-                    </div>
-                    <StatusBadge status={activeIssuedOrder.status} />
+                <CardHeader className="flex-row items-center justify-between gap-2 bg-surface-tinted">
+                  <div>
+                    <p className="text-[11px] font-semibold tracking-wider text-caramel uppercase">
+                      Active Display QR
+                    </p>
+                    <CardTitle className="mt-0.5 font-mono text-xl font-bold tabular-nums">
+                      Order {formatOrderNumber(activeIssuedOrder.orderNumber)}
+                    </CardTitle>
                   </div>
+                  <StatusBadge status={activeIssuedOrder.status} size="sm" />
                 </CardHeader>
-                <CardContent className="flex flex-col items-center gap-4">
+                <CardContent>
                   {issuedTrackUrl && activeIssuedOrder.token ? (
-                    <>
+                    <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
                       <QrCodeCanvas
                         value={issuedTrackUrl}
-                        size={156}
+                        size={128}
                         label={`QR code for order ${activeIssuedOrder.orderNumber}`}
+                        className="shrink-0 rounded-2xl p-2.5 sm:p-3"
                       />
                       <div className="flex w-full flex-col gap-2">
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            onClick={() =>
-                              void handleCopyUrl(activeIssuedOrder.token!)
-                            }
-                            className="flex-1"
-                          >
-                            {copiedToken === activeIssuedOrder.token ? (
-                              <>
-                                <Check
-                                  className="h-3.5 w-3.5 text-[#1A6A43]"
-                                  aria-hidden="true"
-                                />
-                                Copied Link
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                                Copy Customer Link
-                              </>
-                            )}
-                          </Button>
-                          <Link
-                            href={`/order/${encodeURIComponent(activeIssuedOrder.token)}`}
-                            target="_blank"
-                            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-border-warm bg-surface px-3.5 text-xs font-semibold text-espresso transition-colors hover:bg-subtle"
-                          >
-                            Open
-                            <ExternalLink
-                              className="h-3.5 w-3.5"
-                              aria-hidden="true"
-                            />
-                          </Link>
-                        </div>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() =>
+                            void handleCopyUrl(activeIssuedOrder.token!)
+                          }
+                          className="w-full justify-center"
+                        >
+                          {copiedToken === activeIssuedOrder.token ? (
+                            <>
+                              <Check
+                                className="h-3.5 w-3.5 text-[#17663F]"
+                                aria-hidden="true"
+                              />
+                              Copied Link
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                              Copy Customer Link
+                            </>
+                          )}
+                        </Button>
+                        <Link
+                          href={`/order/${encodeURIComponent(activeIssuedOrder.token)}`}
+                          target="_blank"
+                          className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-border-warm bg-surface px-3.5 text-xs font-semibold text-espresso transition-colors hover:bg-subtle"
+                        >
+                          Open Customer Page
+                          <ExternalLink
+                            className="h-3.5 w-3.5"
+                            aria-hidden="true"
+                          />
+                        </Link>
                         <Link
                           href="/display"
                           target="_blank"
-                          className="text-center text-xs font-medium text-muted underline-offset-4 hover:text-espresso hover:underline"
+                          className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg text-xs font-medium text-charcoal transition-colors hover:bg-subtle hover:text-espresso"
                         >
-                          Open full Customer Display (/display)
+                          <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
+                          Open Customer Display
                         </Link>
                       </div>
-                    </>
+                    </div>
                   ) : (
                     <p className="text-xs text-muted">
                       No active token available for this order.
@@ -537,77 +557,87 @@ export function CashierConsole({
           </div>
         </div>
 
-        {/* Recent Orders Feed */}
+        {/* Recent Orders Ledger */}
         <Card>
-          <CardHeader className="sm:flex-row sm:items-center sm:justify-between">
+          <CardHeader className="flex-row items-center justify-between gap-2">
             <div>
               <CardTitle>Recent Orders</CardTitle>
-              <CardDescription>
-                Live order ledger synchronized across Cashier, Display, and Barista.
+              <CardDescription className="text-xs">
+                Real-time status across Cashier, Display, and Barista.
               </CardDescription>
             </div>
-            <span className="font-mono text-xs text-muted">
-              {orders.length} order{orders.length === 1 ? "" : "s"}
+            <span className="rounded-full bg-subtle px-2.5 py-1 font-mono text-xs font-semibold text-charcoal tabular-nums">
+              {orders.length}
             </span>
           </CardHeader>
-          <CardContent>
-            {orders.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-border-warm bg-[#FCFBF8] py-10 text-center">
+
+          {orders.length === 0 ? (
+            <CardContent>
+              <div className="rounded-xl border border-dashed border-border-warm bg-surface-tinted py-8 text-center">
                 <p className="text-sm font-medium text-espresso">
-                  No orders yet today
+                  No orders created yet
                 </p>
                 <p className="mt-1 text-xs text-muted">
-                  Create your first order above to generate Order #1042 and its
-                  unique QR token.
+                  New orders will appear here with live status updates.
                 </p>
               </div>
-            ) : (
-              <div className="grid gap-3 md:grid-cols-2">
-                {orders.map((order) => (
-                  <div
+            </CardContent>
+          ) : (
+            <ul className="divide-y divide-border-subtle">
+              {orders.map((order) => {
+                const itemsSummary = order.items
+                  .map((it) => `${it.quantity}× ${it.name}`)
+                  .join(" · ");
+
+                return (
+                  <li
                     key={order.id}
-                    className="flex flex-col justify-between gap-3 rounded-2xl border border-[#EFE7DC] bg-[#FCFBF8] p-4"
+                    className="flex flex-col gap-3 px-5 py-3.5 transition-colors hover:bg-surface-tinted sm:flex-row sm:items-center sm:justify-between sm:px-6"
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-base font-bold text-espresso tabular-nums">
-                            {formatOrderNumber(order.orderNumber)}
-                          </span>
-                          <span className="text-xs text-muted">
-                            {formatElapsedTime(order.createdAt)}
-                          </span>
-                        </div>
+                    <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
+                      <div className="flex items-center gap-2.5">
+                        <span className="font-mono text-sm font-bold text-espresso tabular-nums">
+                          {formatOrderNumber(order.orderNumber)}
+                        </span>
+                        <span className="text-xs text-muted">
+                          {formatElapsedTime(order.createdAt)}
+                        </span>
                       </div>
+                      <p className="truncate text-sm text-charcoal">
+                        {itemsSummary}
+                      </p>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-3 sm:justify-end">
                       <StatusBadge status={order.status} size="sm" />
-                    </div>
-
-                    <OrderItemsList items={order.items} compact />
-
-                    <div className="flex items-center justify-between pt-1">
-                      <button
-                        type="button"
-                        onClick={() => setHighlightedOrderId(order.id)}
-                        className="cursor-pointer text-xs font-semibold text-caramel hover:underline"
-                      >
-                        Preview QR
-                      </button>
-                      {order.token && (
-                        <Link
-                          href={`/order/${encodeURIComponent(order.token)}`}
-                          target="_blank"
-                          className="inline-flex items-center gap-1 text-xs font-semibold text-espresso hover:text-caramel"
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() => setHighlightedOrderId(order.id)}
+                          className="cursor-pointer text-xs font-semibold text-caramel hover:underline"
                         >
-                          Customer Link
-                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                        </Link>
-                      )}
+                          Show QR
+                        </button>
+                        {order.token && (
+                          <Link
+                            href={`/order/${encodeURIComponent(order.token)}`}
+                            target="_blank"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-espresso hover:text-caramel"
+                          >
+                            Track
+                            <ExternalLink
+                              className="h-3 w-3"
+                              aria-hidden="true"
+                            />
+                          </Link>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </Card>
       </main>
     </div>

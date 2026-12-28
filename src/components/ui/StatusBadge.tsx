@@ -1,4 +1,4 @@
-import { CheckCircle2, Clock, Coffee, Sparkles } from "lucide-react";
+import { CheckCircle2, Clock, Flame, Sparkles } from "lucide-react";
 import { ORDER_STATUS_META } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { OrderStatus } from "@/types/order";
@@ -10,40 +10,47 @@ interface StatusBadgeProps {
 }
 
 const STATUS_STYLE_MAP: Record<OrderStatus, string> = {
-  new: "border-[#F2D8B1] bg-[#FDF4E6] text-[#9E5A14]",
-  preparing: "border-[#F1C8B4] bg-[#FCEEE7] text-[#A3471E]",
-  ready: "border-[#B6E0C9] bg-[#EAF6EF] text-[#1A6A43]",
-  completed: "border-[#DFD7CC] bg-[#F1EDE7] text-[#685E55]",
+  new: "border-[var(--status-new-border)] bg-[var(--status-new-bg)] text-[var(--status-new-ink)]",
+  preparing:
+    "border-[var(--status-prep-border)] bg-[var(--status-prep-bg)] text-[var(--status-prep-ink)]",
+  ready:
+    "border-[var(--status-ready-border)] bg-[var(--status-ready-bg)] text-[var(--status-ready-ink)]",
+  completed:
+    "border-[var(--status-done-border)] bg-[var(--status-done-bg)] text-[var(--status-done-ink)]",
 };
 
 const DOT_STYLE_MAP: Record<OrderStatus, string> = {
   new: "bg-[#D17B1F]",
   preparing: "bg-[#B5622C] animate-pulse",
-  ready: "bg-[#1E8753] animate-pulse",
-  completed: "bg-[#8E8176]",
+  ready: "bg-[#17663F] animate-pulse",
+  completed: "bg-[#8C8075]",
 };
 
 function renderStatusIcon(status: OrderStatus) {
   switch (status) {
     case "new":
-      return <Clock className="h-3.5 w-3.5" aria-hidden="true" />;
+      return <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />;
     case "preparing":
-      return <Coffee className="h-3.5 w-3.5" aria-hidden="true" />;
+      return <Flame className="h-3 w-3 shrink-0" aria-hidden="true" />;
     case "ready":
-      return <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />;
+      return <Sparkles className="h-3 w-3 shrink-0" aria-hidden="true" />;
     case "completed":
-      return <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />;
+      return <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />;
   }
 }
 
-export function StatusBadge({ status, size = "md", className }: StatusBadgeProps) {
+export function StatusBadge({
+  status,
+  size = "md",
+  className,
+}: StatusBadgeProps) {
   const meta = ORDER_STATUS_META[status];
 
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border font-semibold tracking-tight",
-        size === "sm" ? "px-2.5 py-0.5 text-xs" : "px-3 py-1 text-xs",
+        "inline-flex shrink-0 items-center gap-1.5 rounded-full border font-semibold tracking-tight whitespace-nowrap",
+        size === "sm" ? "px-2.5 py-0.5 text-[11px]" : "px-3 py-1 text-xs",
         STATUS_STYLE_MAP[status],
         className,
       )}

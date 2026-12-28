@@ -7,18 +7,18 @@ export const BRAND = {
 } as const;
 
 export const DISPLAY_COPY = {
-  scanPrompt: "Scan to track your order",
+  scanPrompt: "Scan to Track Your Order",
   waitingHeadline: "Ready for next customer",
   waitingSubtext:
-    "When the cashier confirms an order, the scannable tracking QR code will appear here automatically.",
+    "When a new order is placed at the counter, its scannable QR code will appear here automatically.",
 } as const;
 
 export const ORDER_STATUS_META: Record<OrderStatus, OrderStatusMeta> = {
   new: {
     status: "new",
-    label: "New Order",
+    label: "New",
     shortLabel: "New",
-    customerHeadline: "Order received at the counter.",
+    customerHeadline: "Order linked & received.",
     customerSubtext: "Your drinks are in the queue and will start brewing shortly.",
     stepIndex: 0,
   },
@@ -27,15 +27,15 @@ export const ORDER_STATUS_META: Record<OrderStatus, OrderStatusMeta> = {
     label: "Preparing",
     shortLabel: "Preparing",
     customerHeadline: "Your order is being prepared.",
-    customerSubtext: "Our barista is crafting your order right now.",
+    customerSubtext: "Your order is almost ready. We will update you right here.",
     stepIndex: 1,
   },
   ready: {
     status: "ready",
-    label: "Ready for Pickup",
+    label: "Ready",
     shortLabel: "Ready",
-    customerHeadline: "Your order is ready for pickup!",
-    customerSubtext: "Please head to the pickup counter and show your order number.",
+    customerHeadline: "Your order is ready!",
+    customerSubtext: "Please collect it from the counter.",
     stepIndex: 2,
   },
   completed: {
@@ -43,7 +43,7 @@ export const ORDER_STATUS_META: Record<OrderStatus, OrderStatusMeta> = {
     label: "Picked Up",
     shortLabel: "Completed",
     customerHeadline: "Order picked up.",
-    customerSubtext: "Thank you for visiting. Enjoy every sip!",
+    customerSubtext: "Thank you for visiting. Enjoy your coffee.",
     stepIndex: 3,
   },
 };

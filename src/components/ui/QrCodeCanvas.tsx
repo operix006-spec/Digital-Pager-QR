@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useMemo } from "react";
 import QRCode from "qrcode";
 import { cn } from "@/lib/utils";
 
@@ -17,54 +17,46 @@ export function QrCodeCanvas({
   label = "Order tracking QR code",
   className,
 }: QrCodeCanvasProps) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [renderError, setRenderError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas || !value) {
-      return;
+  const svgData = useMemo(() => {
+    if (!value) {
+      return { ok: false as const, error: "Missing QR target URL." };
     }
 
-    let cancelled = false;
+    try {
+      const qr = QRCode.create(value, { errorCorrectionLevel: "M" });
+      const moduleCount = qr.modules.size;
+      const margin = 2;
+      const totalSize = moduleCount + margin * 2;
+      const segments: string[] = [];
 
-    QRCode.toCanvas(
-      canvas,
-      value,
-      {
-        width: size,
-        margin: 2,
-        errorCorrectionLevel: "M",
-        color: {
-          dark: "#1B1613",
-          light: "#FFFFFF",
-        },
-      },
-      (err) => {
-        if (cancelled) return;
-        if (err) {
-          setRenderError("Unable to render QR code.");
-        } else {
-          setRenderError(null);
+      for (let row = 0; row < moduleCount; row += 1) {
+        for (let col = 0; col < moduleCount; col += 1) {
+          if (qr.modules.get(row, col)) {
+            segments.push(`M${col + margin},${row + margin}h1v1h-1z`);
+          }
         }
-      },
-    );
+      }
 
-    return () => {
-      cancelled = true;
-    };
-  }, [value, size]);
+      return {
+        ok: true as const,
+        viewBox: `0 0 ${totalSize} ${totalSize}`,
+        pathD: segments.join(""),
+      };
+    } catch {
+      return { ok: false as const, error: "Unable to render QR code." };
+    }
+  }, [value]);
 
-  if (renderError) {
+  if (!svgData.ok) {
     return (
       <div
         className={cn(
-          "flex items-center justify-center rounded-2xl border border-[#F0C8C1] bg-[#FDF1EE] p-4 text-center text-xs font-medium text-[#A23B2A]",
+          "flex aspect-square w-full items-center justify-center rounded-2xl border border-[#F0C8C1] bg-[#FDF1EE] p-4 text-center text-xs font-medium text-[#A23B2A]",
           className,
         )}
-        style={{ width: size, height: size }}
+        style={{ maxWidth: size }}
       >
-        {renderError}
+        {svgData.error}
       </div>
     );
   }
@@ -72,17 +64,22 @@ export function QrCodeCanvas({
   return (
     <div
       className={cn(
-        "inline-flex items-center justify-center rounded-3xl border border-border-warm bg-white p-4 shadow-card",
+        "inline-flex w-full items-center justify-center rounded-3xl border border-border-warm bg-white p-3.5 shadow-card sm:p-4",
         className,
       )}
+      style={{ maxWidth: size + 28 }}
     >
-      <canvas
-        ref={canvasRef}
-        aria-label={label}
+      <svg
+        viewBox={svgData.viewBox}
         role="img"
-        className="block rounded-lg"
-        style={{ width: size, height: size }}
-      />
+        aria-label={label}
+        shapeRendering="crispEdges"
+        className="block aspect-square h-auto w-full rounded-lg bg-white"
+        style={{ maxWidth: size }}
+      >
+        <rect width="100%" height="100%" fill="#FFFFFF" />
+        <path d={svgData.pathD} fill="#1B1512" />
+      </svg>
     </div>
   );
 }

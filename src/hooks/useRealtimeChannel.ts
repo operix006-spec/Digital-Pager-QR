@@ -20,8 +20,8 @@ interface UseRealtimeBroadcastOptions<TPayload> {
 }
 
 /**
- * Subscribes to a Supabase Realtime Broadcast topic with automatic cleanup and
- * mobile-friendly visibility/reconnect resynchronization.
+ * Subscribes to a Supabase Realtime Broadcast topic with automatic catch-up
+ * synchronization upon subscribe, tab focus/network resume, and degraded-network fallback.
  */
 export function useRealtimeBroadcast<TPayload>({
   topic,
@@ -56,6 +56,8 @@ export function useRealtimeBroadcast<TPayload>({
       return;
     }
 
+    let isSubscribed = false;
+
     const channel = supabase
       .channel(topic)
       .on("broadcast", { event }, (message) => {
@@ -65,15 +67,26 @@ export function useRealtimeBroadcast<TPayload>({
       })
       .subscribe((subStatus) => {
         if (subStatus === "SUBSCRIBED") {
+          isSubscribed = true;
           setConnectionState({ topic, status: "live" });
+          // Reconcile any events emitted during the initial handshake or reconnect window
+          onResumeRef.current?.();
         } else if (
           subStatus === "CHANNEL_ERROR" ||
           subStatus === "TIMED_OUT" ||
           subStatus === "CLOSED"
         ) {
+          isSubscribed = false;
           setConnectionState({ topic, status: "offline" });
         }
       });
+
+    // Safety fallback sync only while WebSocket is not yet SUBSCRIBED
+    const fallbackTimer = window.setInterval(() => {
+      if (!isSubscribed) {
+        onResumeRef.current?.();
+      }
+    }, 4000);
 
     const handleResume = () => {
       if (document.visibilityState === "visible") {
@@ -89,6 +102,7 @@ export function useRealtimeBroadcast<TPayload>({
     window.addEventListener("online", handleOnline);
 
     return () => {
+      window.clearInterval(fallbackTimer);
       document.removeEventListener("visibilitychange", handleResume);
       window.removeEventListener("online", handleOnline);
       void supabase.removeChannel(channel);

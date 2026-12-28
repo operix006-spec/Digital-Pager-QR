@@ -5,7 +5,12 @@ interface CardProps extends HTMLAttributes<HTMLDivElement> {
   elevated?: boolean;
 }
 
-export function Card({ elevated = false, className, children, ...props }: CardProps) {
+export function Card({
+  elevated = false,
+  className,
+  children,
+  ...props
+}: CardProps) {
   return (
     <div
       className={cn(
@@ -27,7 +32,10 @@ export function CardHeader({
 }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("flex flex-col gap-1 border-b border-[#F1EAE0] px-6 py-5", className)}
+      className={cn(
+        "flex flex-col gap-1 border-b border-border-subtle px-5 py-4 sm:px-6 sm:py-5",
+        className,
+      )}
       {...props}
     >
       {children}
@@ -42,7 +50,10 @@ export function CardTitle({
 }: HTMLAttributes<HTMLHeadingElement>) {
   return (
     <h2
-      className={cn("text-base font-semibold tracking-tight text-espresso", className)}
+      className={cn(
+        "text-base font-semibold tracking-tight text-espresso",
+        className,
+      )}
       {...props}
     >
       {children}
@@ -68,7 +79,7 @@ export function CardContent({
   ...props
 }: HTMLAttributes<HTMLDivElement>) {
   return (
-    <div className={cn("p-6", className)} {...props}>
+    <div className={cn("p-5 sm:p-6", className)} {...props}>
       {children}
     </div>
   );
